@@ -330,7 +330,7 @@ export function mountStudyHome(root = document, service = null) {
         if (!service) renderRanking();
         if (service && hasProfile) {
             root.querySelector(".profile-place").textContent = `${profile.place}-е место`;
-            root.querySelector(".ring strong").textContent = `${profile.progress}%`;
+            byId("profile-progress-number").textContent = profile.progress;
             root.querySelector(".ring").style.setProperty("--profile-progress", `${profile.progress}%`);
             root.querySelector(".ring").setAttribute("aria-label", `Общий прогресс ${profile.progress}%`);
             root.querySelector(".countdown").hidden = profile.daysLeft == null;
