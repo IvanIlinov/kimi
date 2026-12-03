@@ -20,6 +20,7 @@ function snapshot(person: Profile, self: SelfData): StudySnapshot {
     return {
         profile: {
             name: person.name,
+            standing: person.standing,
             solved: self.tasksTotal,
             week: self.tasksWeek,
             exam: self.exam,

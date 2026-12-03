@@ -1,5 +1,6 @@
 export interface StudyProfile {
     name: string;
+    standing: 'ontrack' | 'behind';
     start?: string;
     solved: number;
     week: number;

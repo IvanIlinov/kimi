@@ -193,17 +193,12 @@ export function mountStudyHome(root = document, service = null) {
         else tile.append(statusMeter(status));
     }
 
-    const practiceLaunch = byId("start-practice");
-    let practiceTopic = 11;
-
     function showSelectedTopic() {
         const entry = catalog[selectedTopic];
         byId("selected-topic-title").textContent = entry?.title ?? `Задание №${selectedTopic}`;
         const label = byId("selected-topic-status");
         label.textContent = hasProfile ? statuses[topicStatuses[selectedTopic - 1]] : "";
-        practiceTopic = entry?.tasks.length ? selectedTopic : 11;
-        byId("practice-launch-topic").textContent = `Решать №${practiceTopic}`;
-        practiceLaunch.href = `#task-${practiceTopic}`;
+
     }
 
     function taskCount(count) {
@@ -212,8 +207,6 @@ export function mountStudyHome(root = document, service = null) {
             : last === 1 ? "задача" : last >= 2 && last <= 4 ? "задачи" : "задач";
         return `${count} ${ending}`;
     }
-
-    practiceLaunch.addEventListener("click", () => selectedMaterial.set(practiceTopic, "practice"));
 
     function updateChoice(choice, number, status) {
         const tile = choice.firstElementChild;
@@ -444,28 +437,30 @@ export function mountStudyHome(root = document, service = null) {
         byId("week-activity-days").replaceChildren(...days);
     }
 
-    function updateGarden(covered) {
-        const milestones = [1, 5, 10, 18, 27];
-        const parts = byId("study-garden").children;
-        for (const [i, count] of milestones.entries()) {
-            parts[i].toggleAttribute("data-built", covered >= count);
-        }
-        const next = milestones.findIndex(count => covered < count);
-        const partsToGrow = ["горшочек", "стебель", "первый лист", "второй лист", "цветок"];
-        const remaining = (milestones[next] ?? covered) - covered;
-        const unit = remaining === 1 ? "задание" : remaining <= 4 ? "задания" : "заданий";
-        byId("garden-progress").textContent = next === -1 ? "Подсолнух расцвёл!"
-            : `Ещё ${remaining} ${unit} — появится ${partsToGrow[next]}`;
+    function updateCat() {
+        const cat = byId("study-cat");
+        cat.hidden = !sharedProfile || !hasProfile;
+        if (cat.hidden) return;
+        const goal = profile.weekGoal ?? 0;
+        const completedDays = profile.weekActivity?.today ?? 0;
+        const deficit = Math.max(0, Math.ceil(goal * completedDays / 7) - Math.max(0, profile.week));
+        const mood = goal > 0 && deficit >= Math.ceil(goal * .4) && profile.standing === "behind" ? "sad"
+            : goal > 0 && deficit >= Math.ceil(goal * .2) ? "thin"
+            : deficit > 0 || profile.standing === "behind" ? "quiet" : "bright";
+        cat.dataset.mood = mood;
+        cat.setAttribute("aria-label", {
+            bright: "Бодрый кот",
+            quiet: "Кот больше отдыхает",
+            thin: "Худой кот сидит на месте",
+            sad: "Кот неподвижно смотрит вперёд",
+        }[mood]);
     }
 
     function updateProfile() {
-        if (!hasProfile) {
-            updateGarden(0);
-            return;
-        }
+        updateCat();
+        if (!hasProfile) return;
         byId("profile-name").textContent = profile.name;
         const covered = topicStatuses.filter(status => status >= 2).length;
-        updateGarden(covered);
         byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
         byId("profile-topic-meter").replaceChildren(...topicStatuses.map(status => {
             const mark = document.createElement("span");
@@ -825,8 +820,6 @@ export function mountStudyHome(root = document, service = null) {
             if (previous) topicTrack.children[selectedTopic - 1].focus({ preventScroll: true });
         }
     }
-
-    byId("practice-launch").hidden = !sharedProfile;
 
     if (service && !hasProfile) {
         profileForm.hidden = true;
