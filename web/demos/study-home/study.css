@@ -723,3 +723,14 @@ dialog p { margin-top: 10px; overflow-wrap: anywhere; }
     font: 550 12px/1.45 var(--data);
     font-variant-numeric: tabular-nums;
 }
+
+.formula-chain .explained-step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+}
+.formula-chain .explained-step strong { color: var(--ink); font-size: 13px; }
+.formula-chain .explained-step small {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+}

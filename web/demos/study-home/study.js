@@ -97,6 +97,14 @@ function showMaterial(kind) {
         appendWorkedPractice(content, entry.workedExamples);
         return;
     }
+    if (kind === "cheat" && entry.cheatSections) {
+        for (const { title, steps } of entry.cheatSections) {
+            const heading = document.createElement("h3");
+            heading.textContent = title;
+            content.append(heading, formulaChain(steps));
+        }
+        return;
+    }
     content.append(formulaChain(entry[kind]));
 }
 
@@ -131,13 +139,19 @@ function appendWorkedPractice(content, examples) {
 function formulaChain(steps) {
     const list = document.createElement("ol");
     list.className = "formula-chain";
-    for (const [label, expression] of steps) {
+    for (const [label, expression, explanation] of steps) {
         const item = document.createElement("li");
         const title = document.createElement("strong");
         const formula = document.createElement("span");
         title.textContent = label;
         formula.textContent = expression;
         item.append(title, formula);
+        if (explanation) {
+            const note = document.createElement("small");
+            note.textContent = explanation;
+            item.className = "explained-step";
+            item.append(note);
+        }
         list.append(item);
     }
     return list;
