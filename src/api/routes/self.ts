@@ -1,3 +1,5 @@
+import { renameUser } from '../../admin.ts';
+import { STAGING_PREVIEW_ENABLED } from '../../config.ts';
 import { recapPeriods } from '../../recap-periods.ts';
 import { db } from '../../db.ts';
 import { weekStartMs } from '../../store.ts';
@@ -40,6 +42,49 @@ function claimRecap(kind: 'week' | 'season' | 'year', personId: number, end: num
 
 export function registerSelf(router: Router): void {
     router.get('/api/self', ({ viewer }) => selfDto(me(viewer)));
+
+    router.get('/api/self/profile', ({ viewer }) => {
+        if (!STAGING_PREVIEW_ENABLED) throw new HttpError(404, 'Настройки профиля недоступны');
+        const { person } = me(viewer);
+        const row = db.prepare('SELECT value FROM meta WHERE key = ?')
+            .get(`study_start:${person.id}`) as { value: string } | undefined;
+        return { name: person.name, start: row?.value ?? '' };
+    });
+
+    router.post('/api/self/profile', ({ viewer, body }) => {
+        if (!STAGING_PREVIEW_ENABLED) throw new HttpError(404, 'Настройки профиля недоступны');
+        if (viewer.role !== 'student' || viewer.correctionActorTgId !== undefined) {
+            throw new HttpError(403, 'Доступно только владельцу профиля');
+        }
+        const { person } = me(viewer);
+        const { name, start } = asObject(body);
+        if (typeof name !== 'string' || typeof start !== 'string') {
+            throw new HttpError(400, 'Укажите имя и дату начала подготовки');
+        }
+        if (start) {
+            const date = new Date(start);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start < '1900-01-01' ||
+                !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== start) {
+                throw new HttpError(400, 'Некорректная дата начала подготовки');
+            }
+        }
+        guard(() => {
+            db.exec('SAVEPOINT study_profile');
+            try {
+                renameUser(person.id, name);
+                db.prepare(`
+                    INSERT INTO meta (key, value) VALUES (?, ?)
+                    ON CONFLICT (key) DO UPDATE SET value = excluded.value
+                `).run(`study_start:${person.id}`, start);
+                db.exec('RELEASE SAVEPOINT study_profile');
+            } catch (error) {
+                db.exec('ROLLBACK TO SAVEPOINT study_profile');
+                db.exec('RELEASE SAVEPOINT study_profile');
+                throw error;
+            }
+        });
+        return { name: me(viewer).person.name, start };
+    });
 
     router.post('/api/self/weekly-recap/open', ({ viewer, body }) => {
         if (viewer.role !== 'student' || viewer.personId === null) {

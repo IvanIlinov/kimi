@@ -37,7 +37,6 @@ const ICONS: Record<string, ComponentChildren> = {
     </>,
     'arrow-left': <path d="M20 12H4m6-6-6 6 6 6" />,
     'arrow-down-up': <path d="M7 4v15m-4-4 4 4 4-4m6 5V5m-4 4 4-4 4 4" />,
-    x: <path d="m6 6 12 12M18 6 6 18" />,
     plus: <path d="M12 5v14M5 12h14" />,
     pencil: <path d="m4 16 11-11a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4ZM13 7l4 4" />,
     trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" />,

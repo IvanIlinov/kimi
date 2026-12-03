@@ -13,7 +13,10 @@
         document.querySelector('meta[name="theme-color"]').content = "#171b1e";
     }
 </script>
-<script type="module" src="./study.js"></script>
+<script type="module">
+    import { mountStudyHome } from "./study.js";
+    mountStudyHome();
+</script>
 </head>
 <body>
 <main>
@@ -57,7 +60,7 @@
     </section>
 
     <section id="topic" hidden>
-        <a class="back" href="#" aria-label="Вернуться ко всем заданиям">← Все задания</a>
+        <a class="back" href="#tasks" aria-label="Вернуться ко всем заданиям">← Все задания</a>
         <header class="topic-header">
             <span class="topic-number" id="topic-number"></span>
             <h1 id="topic-title" tabindex="-1"></h1>

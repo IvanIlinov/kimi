@@ -16,7 +16,6 @@ const variants = [
     { id: "advanced", title: "Сложные типажи", level: "hard", format: "extended", tasks: { 5: [1, 2], 8: [1, 2] } },
 ];
 
-const byId = id => document.getElementById(id);
 const totalTasks = variant => Object.values(variant.tasks).reduce((sum, indexes) => sum + indexes.length, 0);
 const plural = (n, forms) => forms[n % 100 >= 11 && n % 100 <= 14 ? 2 : n % 10 === 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 ? 1 : 2];
 
@@ -27,9 +26,10 @@ function element(tag, content, className) {
     return item;
 }
 
-export function createExams(catalog) {
-    const formatButtons = [...document.querySelectorAll("[data-format]")];
-    const filters = [...document.querySelectorAll("[data-level]")];
+export function createExams(catalog, root = document) {
+    const byId = id => root.querySelector(`#${id}`);
+    const formatButtons = [...root.querySelectorAll("[data-format]")];
+    const filters = [...root.querySelectorAll("[data-level]")];
     const dialog = byId("exam-problem");
     const answer = byId("exam-answer");
     const feedback = byId("exam-feedback");
@@ -83,7 +83,7 @@ export function createExams(catalog) {
     function show(variant, focus = true) {
         const title = byId("exam-title");
         title.textContent = variant.title;
-        byId("exam-summary").textContent = `${levels[variant.level]} · ${formats[variant.format]} · демо`;
+        byId("exam-summary").textContent = `${levels[variant.level]} · ${formats[variant.format]} · тренировочный вариант`;
         const done = solved.get(variant.id) ?? new Set();
         byId("exam-progress-label").textContent = `Решено ${done.size} из ${totalTasks(variant)}`;
         const bar = byId("exam-progress-bar");
@@ -122,7 +122,7 @@ export function createExams(catalog) {
         if (!activeProblem) return;
         const { variant, key } = activeProblem;
         activeProblem = null;
-        if (location.hash === `#exam-${variant.id}`) document.querySelector(`[data-problem="${key}"]`)?.focus();
+        if (location.hash === `#exam-${variant.id}`) root.querySelector(`[data-problem="${key}"]`)?.focus();
     });
 
     byId("exam-answer-form").addEventListener("submit", event => {

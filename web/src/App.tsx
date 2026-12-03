@@ -10,7 +10,7 @@ import { HistoryPage } from './pages/HistoryPage';
 import { AdminHomePage } from './pages/AdminHomePage';
 import { TopicsPage } from './pages/TopicsPage';
 import { StudentHomePage } from './pages/StudentHomePage';
-import { StudyTopicPage } from './pages/StudyTopicPage';
+import { StagingStudyHome } from './pages/StagingStudyHome';
 import { isStaging } from './lib/staging';
 import { insideTelegram, useBackButton } from './lib/telegram';
 
@@ -38,21 +38,21 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const [preview, setPreview] = useState<Preview | null>(null);
     const me = useApi<Me>(preview ? `/api/me?preview=${preview.mode === 'guest' ? 'guest' : preview.id}` : '/api/me');
     const [tab, setTab] = useState<TabId | null>(null);
-    const [studyOpen, setStudyOpen] = useState(false);
+    const [adminOpen, setAdminOpen] = useState(false);
     const [openId, setOpenId] = useState<number | null>(null);
 
     const startPreview = (id: number, editing = false, initialTab: 'home' | 'topics' = 'home') => {
+        if (isStaging) history.replaceState(history.state, '', initialTab === 'topics' ? '#settings' : '#tasks');
         setPreviewAs(editing ? `edit:${id}` : String(id));
         setPreview({ mode: 'student', id, editing });
-        setStudyOpen(false);
         setOpenId(null);
         setTab(initialTab);
     };
 
     const startGuestPreview = () => {
+        if (isStaging) history.replaceState(history.state, '', '#ranking');
         setPreviewAs('guest');
         setPreview({ mode: 'guest' });
-        setStudyOpen(false);
         setOpenId(null);
         setTab('arena');
     };
@@ -60,18 +60,12 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const stopPreview = () => {
         setPreviewAs(null);
         setPreview(null);
-        setStudyOpen(false);
         setOpenId(null);
         setTab(preview?.mode === 'student' && preview.editing ? 'arena' : 'week');
     };
 
-    const backFromStudy = () => {
-        const problem = document.activeElement?.closest<HTMLDialogElement>('.study-dialog[open]');
-        if (problem) problem.close();
-        else setStudyOpen(false);
-    };
-
-    useBackButton(studyOpen ? backFromStudy : openId !== null ? () => setOpenId(null) : preview ? stopPreview : null);
+    const isStudyShell = isStaging && !!me.data && (preview !== null || me.data.role !== 'admin' || !adminOpen);
+    useBackButton(isStudyShell ? null : openId !== null ? () => setOpenId(null) : preview ? stopPreview : null);
 
     if (!insideTelegram || me.error || !me.data) {
         const message = insideTelegram ? me.error : 'Откройте Арену через Telegram-бота';
@@ -83,6 +77,19 @@ export function App({ StudentHome = StudentHomePage } = {}) {
                 </Screen>
             </div>
         );
+    }
+
+    if (isStudyShell) {
+        const personId = preview ? (preview.mode === 'student' ? preview.id : null)
+            : me.data.role === 'admin' ? null : me.data.personId;
+        const canEdit = preview ? preview.mode === 'student' && preview.editing : me.data.role === 'student';
+        return <StagingStudyHome key={preview ? (preview.mode === 'guest' ? 'guest-preview' : `student-preview-${preview.id}`) : me.data.role}
+            personId={personId} canEdit={canEdit} canEditProfile={!preview && canEdit}
+            onAdmin={me.data.role === 'admin' && !preview ? () => {
+                setAdminOpen(true);
+                setTab('week');
+            } : undefined}
+            onExit={preview ? stopPreview : undefined} />;
     }
 
     const tabs = preview?.mode === 'guest'
@@ -99,7 +106,6 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const open = (id: number) => setOpenId(id);
 
     const go = (id: TabId) => {
-        setStudyOpen(false);
         setOpenId(null);
         setTab(id);
     };
@@ -109,10 +115,7 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     else if (active === 'week') page = <AdminHomePage onPreview={startPreview} onGuestPreview={startGuestPreview} />;
     else if (active === 'adminHistory') page = <HistoryPage />;
     else if (active === 'home') page = <StudentHome autoOpenWeeklyRecap={me.data.role === 'student' && !preview} />;
-    else if (active === 'topics') page = studyOpen
-        ? <StudyTopicPage onBack={() => setStudyOpen(false)} />
-        : <TopicsPage readOnly={preview !== null && !editingStudent}
-            onStudy={isStaging ? () => setStudyOpen(true) : undefined} />;
+    else if (active === 'topics') page = <TopicsPage readOnly={preview !== null && !editingStudent} />;
     else {
         const admin = tabs === ADMIN_TABS;
         page = <ArenaPage viewer={me.data} onOpen={admin ? (id) => startPreview(id, true) : open}
@@ -126,6 +129,9 @@ export function App({ StudentHome = StudentHomePage } = {}) {
                 exit={preview ? {
                     label: editingStudent ? 'Вернуться в рейтинг' : 'Выйти из просмотра',
                     onClick: stopPreview,
+                } : isStaging && adminOpen ? {
+                    label: 'Вернуться к заданиям',
+                    onClick: () => setAdminOpen(false),
                 } : undefined} />
         </div>
     );
