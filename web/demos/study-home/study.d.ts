@@ -1,7 +1,6 @@
 export interface StudyProfile {
     name: string;
     start?: string;
-    place: number;
     progress: number;
     solved: number;
     week: number;

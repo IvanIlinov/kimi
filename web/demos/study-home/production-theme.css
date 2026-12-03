@@ -45,7 +45,11 @@
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
 }
-[data-design="2"] #home { grid-template-rows: minmax(min-content, 1fr); }
+[data-design="2"] #home {
+    align-content: start;
+    grid-auto-rows: max-content;
+    gap: clamp(12px, 2.2dvh, 20px);
+}
 
 [data-design="2"] .profile {
     border: 1px solid var(--line);
@@ -91,13 +95,6 @@
     white-space: nowrap;
 }
 [data-design="2"] .ring > span { display: none; }
-[data-design="2"] .metrics dt { color: var(--muted); }
-[data-design="2"] .metrics div {
-    border-radius: 4px;
-    background: #13181c;
-    box-shadow: var(--recessed);
-}
-[data-design="2"] .metrics dd span { color: var(--muted); }
 [data-design="2"] progress { accent-color: var(--yellow); }
 [data-design="2"] progress::-webkit-progress-bar { background: #384248; }
 [data-design="2"] progress::-webkit-progress-value { background: var(--yellow); }
@@ -108,26 +105,6 @@
     border-radius: 8px;
     background: var(--surface);
     box-shadow: var(--raised);
-}
-[data-design="2"] #home > .panel {
-    display: flex;
-    flex-direction: column;
-    padding: 0 0 6px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-[data-design="2"] #topics {
-    flex: 1;
-    grid-auto-rows: minmax(36px, 1fr);
-    row-gap: clamp(7px, 1.6dvh, 13px);
-    margin: 0;
-}
-[data-design="2"] #topics .topic-tile {
-    min-height: 0;
-    margin-inline: 1px;
-    aspect-ratio: auto;
 }
 [data-design="2"] .topic-tile {
     --tile-edge: #3f4c54;

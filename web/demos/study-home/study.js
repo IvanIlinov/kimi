@@ -64,7 +64,7 @@ export function mountStudyHome(root = document, service = null) {
         }
     }
 
-    const grid = byId("topics");
+    const carousel = byId("topics");
     const shellProfile = byId("study-shell-profile");
     const sharedProfile = service || document.documentElement.dataset.design === "2";
     if (sharedProfile) shellProfile.append(byId("profile-card"));
@@ -72,9 +72,12 @@ export function mountStudyHome(root = document, service = null) {
     const exams = createExams(catalog, root);
     let activeNumber = null;
     let activeType = "Все";
+    let selectedTopic = 11;
+    const selectedMaterial = new Map();
     const materialButtons = all("[data-material]");
 
     function showMaterial(kind) {
+        if (activeNumber !== null) selectedMaterial.set(activeNumber, kind);
         const panel = byId("material");
         panel.hidden = kind === "practice";
         byId("practice").hidden = !panel.hidden;
@@ -189,18 +192,73 @@ export function mountStudyHome(root = document, service = null) {
         else tile.append(statusMeter(status));
     }
 
+    function updateChoice(choice, number, status) {
+        const tile = choice.firstElementChild;
+        updateTile(tile, number, status);
+        choice.setAttribute("aria-label", tile.getAttribute("aria-label"));
+    }
+
+    function markSelection(number) {
+        selectedTopic = number;
+        for (const [index, choice] of [...carousel.children].entries()) {
+            const distance = Math.abs(index + 1 - number);
+            if (distance === 0) choice.setAttribute("aria-current", "true");
+            else choice.removeAttribute("aria-current");
+            choice.toggleAttribute("data-nearby", distance === 1);
+            choice.tabIndex = distance === 0 ? 0 : -1;
+        }
+    }
+
+    function centerChoice(number, behavior = "instant") {
+        const choice = carousel.children[number - 1];
+        const width = choice.getBoundingClientRect().width;
+        if (width) carousel.scrollTo({ left: width * (number - 1), behavior });
+    }
+
     for (const [index, status] of topicStatuses.entries()) {
         const number = index + 1;
-        const tile = document.createElement("a");
+        const choice = document.createElement("a");
+        choice.className = "topic-choice";
+        choice.href = `#task-${number}`;
+        const tile = document.createElement("span");
         tile.className = "topic-tile";
-        tile.href = `#task-${number}`;
+        tile.setAttribute("aria-hidden", "true");
         const label = document.createElement("span");
         label.className = "topic-number-label";
         label.textContent = number;
         tile.append(label);
-        updateTile(tile, number, status);
-        grid.append(tile);
+        choice.append(tile);
+        updateChoice(choice, number, status);
+        choice.addEventListener("click", event => {
+            if (number === selectedTopic) return;
+            event.preventDefault();
+            centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+        });
+        carousel.append(choice);
     }
+
+    carousel.addEventListener("scroll", () => {
+        const width = carousel.firstElementChild.getBoundingClientRect().width;
+        if (!width) return;
+        const number = Math.max(1, Math.min(topicStatuses.length, Math.round(carousel.scrollLeft / width) + 1));
+        if (number !== selectedTopic) markSelection(number);
+    }, { passive: true });
+
+    carousel.addEventListener("keydown", event => {
+        const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+        if (!offset && event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        const number = event.key === "Home" ? 1 : event.key === "End" ? topicStatuses.length
+            : Math.max(1, Math.min(topicStatuses.length, selectedTopic + offset));
+        markSelection(number);
+        centerChoice(number);
+        carousel.children[number - 1].focus({ preventScroll: true });
+    });
+
+    const resizeCarousel = new ResizeObserver(() => {
+        if (carousel.clientWidth) centerChoice(selectedTopic);
+    });
+    resizeCarousel.observe(carousel);
 
     const profileForm = byId("profile-settings");
     const progressForm = byId("progress-settings");
@@ -331,13 +389,8 @@ export function mountStudyHome(root = document, service = null) {
     function updateProfile() {
         if (!hasProfile) return;
         byId("profile-name").textContent = profile.name;
-        byId("profile-solved").textContent = profile.solved;
-        byId("profile-exam").textContent = profile.exam ?? "—";
-        const studied = topicStatuses.filter(status => status >= 2).length;
-        byId("profile-studied").textContent = studied;
         if (!service) renderRanking();
         if (service) {
-            byId("profile-place").textContent = `${profile.place}-е`;
             byId("profile-progress-number").textContent = profile.progress;
             root.querySelector(".ring").style.setProperty("--profile-progress", `${profile.progress}%`);
             root.querySelector(".ring").setAttribute("aria-label", `Общий прогресс ${profile.progress}%`);
@@ -369,7 +422,7 @@ export function mountStudyHome(root = document, service = null) {
             Object.assign(profile, progress);
             topicStatuses.splice(0, topicStatuses.length, ...result.statuses);
             for (const [index, status] of topicStatuses.entries()) {
-                updateTile(grid.children[index], index + 1, status);
+                updateChoice(carousel.children[index], index + 1, status);
                 updateSettingsTile(settingsGrid.children[index], index + 1, status);
             }
             updateProfile();
@@ -487,7 +540,7 @@ export function mountStudyHome(root = document, service = null) {
         const index = number - 1;
         const status = (topicStatuses[index] + 1) % statuses.length;
         topicStatuses[index] = status;
-        updateTile(grid.children[index], number, status);
+        updateChoice(carousel.children[index], number, status);
         updateSettingsTile(settingsGrid.children[index], number, status);
         updateProfile();
         updateTopicStatus();
@@ -622,7 +675,6 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
-        showMaterial("practice");
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
@@ -645,6 +697,8 @@ export function mountStudyHome(root = document, service = null) {
 
         if (showTopic) {
             const entry = catalog[number];
+            markSelection(number);
+            showMaterial(selectedMaterial.get(number) ?? "practice");
             for (const button of materialButtons) button.disabled = !entry && button.dataset.material !== "practice";
             topicStatusControl.hidden = !hasProfile;
             topicStatusControl.disabled = !canEdit;
@@ -670,8 +724,10 @@ export function mountStudyHome(root = document, service = null) {
         } else if (section === "ranking") {
             if (service) void renderRanking();
             byId("ranking-page").querySelector("h1").focus();
-        } else if (previous) {
-            grid.children[previous - 1].focus();
+        } else {
+            markSelection(selectedTopic);
+            centerChoice(selectedTopic);
+            if (previous) carousel.children[selectedTopic - 1].focus({ preventScroll: true });
         }
     }
 
@@ -686,6 +742,7 @@ export function mountStudyHome(root = document, service = null) {
     return {
         close() {
             window.removeEventListener("hashchange", showPage);
+            resizeCarousel.disconnect();
             if (dialog.open) dialog.close();
             exams.closeProblem();
         },
