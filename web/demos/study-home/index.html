@@ -22,40 +22,21 @@
 <main>
     <div id="study-shell-profile" hidden></div>
     <section id="home">
-        <details class="profile" id="profile-card">
-            <summary>
-                <span class="identity"><small>Мой профиль</small><strong id="profile-name">Мира Волкова</strong><span class="profile-place">4-е место<span class="profile-place-context"> в рейтинге</span></span></span>
+        <section class="profile" id="profile-card" aria-label="Мой профиль">
+            <div class="profile-heading">
+                <span class="identity"><small>Мой профиль</small><strong id="profile-name">Мира Волкова</strong></span>
                 <span class="ring" role="img" aria-label="Общий прогресс 64 процента"><strong><span id="profile-progress-number">64</span><small>%</small></strong><span>Прогресс</span></span>
-                <span class="chevron" aria-hidden="true"></span>
-            </summary>
-            <div class="profile-body">
-                <dl class="metrics">
-                    <div><dt>Пробник</dt><dd id="profile-exam">72</dd></div>
-                    <div><dt>Изучено</dt><dd><b id="profile-studied">14</b><span>/27</span></dd></div>
-                    <div><dt>Решено</dt><dd id="profile-solved">183</dd></div>
-                </dl>
-                <div class="goals">
-                    <div id="profile-goal-studied"><span>Задания</span><progress value="14" max="27" aria-label="Изучено заданий"></progress><b>14/27</b></div>
-                    <div id="profile-goal-week"><span>Неделя</span><progress value="18" max="25" aria-label="Решено задач за неделю"></progress><b>18/25</b></div>
-                    <div id="profile-goal-exam"><span>Пробник</span><progress value="72" max="100" aria-label="Балл пробника"></progress><b>72/100</b></div>
-                </div>
-                <p class="profile-since" id="profile-since"></p>
-                <p class="countdown"><strong>185 дней</strong><span>до начала экзаменов</span></p>
             </div>
-        </details>
+            <dl class="metrics">
+                <div><dt>Место</dt><dd id="profile-place">4-е</dd></div>
+                <div><dt>Пробник</dt><dd id="profile-exam">72</dd></div>
+                <div><dt>Изучено</dt><dd><b id="profile-studied">14</b><span>/27</span></dd></div>
+                <div><dt>Решено</dt><dd id="profile-solved">183</dd></div>
+            </dl>
+        </section>
 
         <section class="panel" aria-label="Задания">
-            <div class="tracker-coverage">
-                <span>Изучено <b id="tracker-studied-count">14/27</b></span>
-                <progress id="tracker-studied-meter" value="14" max="27" aria-label="Изучено заданий"></progress>
-            </div>
             <div class="topic-grid" id="topics"></div>
-            <ul class="legend" aria-label="Статусы заданий">
-                <li data-status="0"><span>Не изучено</span></li>
-                <li data-status="1"><span>В изучении</span></li>
-                <li data-status="2"><span>Изучено</span></li>
-                <li data-status="3"><span>Закреплено</span></li>
-            </ul>
         </section>
     </section>
 
@@ -64,11 +45,12 @@
         <header class="topic-header">
             <span class="topic-number" id="topic-number"></span>
             <h1 id="topic-title" tabindex="-1"></h1>
-            <a class="topic-status-link" id="topic-status-link" href="#settings">
+            <button type="button" class="topic-status-control" id="topic-status-control">
                 <span id="topic-status-preview" aria-hidden="true"></span>
                 <span id="topic-status-label"></span>
                 <span class="topic-status-edit">Изменить</span>
-            </a>
+            </button>
+            <p id="topic-status-feedback" role="status"></p>
         </header>
         <div class="study-actions" role="group" aria-label="Разделы задания">
             <button type="button" data-material="cheat" aria-pressed="false" aria-controls="material">

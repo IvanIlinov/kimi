@@ -180,18 +180,6 @@ export function mountStudyHome(root = document, service = null) {
         return marks;
     }
 
-    for (const item of all(".legend li")) {
-        const status = Number(item.dataset.status);
-        if (status === 3) {
-            const swatch = document.createElement("span");
-            swatch.className = "completed-swatch";
-            swatch.setAttribute("aria-hidden", "true");
-            item.prepend(swatch);
-        } else {
-            item.prepend(statusMeter(status));
-        }
-    }
-
     function updateTile(tile, number, status) {
         tile.dataset.status = status;
         tile.setAttribute("aria-label", `Задание ${number}. ${statuses[status]}`);
@@ -261,9 +249,10 @@ export function mountStudyHome(root = document, service = null) {
         if (!people.length) list.append(rankingElement("li", "Пока никого нет."));
         for (const [index, player] of people.entries()) {
             const row = document.createElement("li");
-            const card = rankingElement("details", "", player.current ? "ranking-player ranking-player-own" : "ranking-player");
-            card.name = "ranking-profiles";
-            const summary = rankingElement("summary", "", "ranking-summary");
+            const card = rankingElement("article", "", player.current ? "ranking-player ranking-player-own" : "ranking-player");
+            const summary = rankingElement("button", "", "ranking-summary");
+            summary.type = "button";
+            summary.setAttribute("aria-expanded", "false");
             const place = rankingElement("span", String(index + 1).padStart(2, "0"), "ranking-place");
             const name = rankingElement("strong", player.name, "ranking-name");
             const value = rankingElement("span", metric === "week" ? player.goal ? `${player.week}/${player.goal}` : String(player.week) : `${player.progress}%`, "ranking-value");
@@ -275,6 +264,11 @@ export function mountStudyHome(root = document, service = null) {
             summary.append(place, name, value, caret);
 
             const body = rankingElement("div", "", "ranking-profile");
+            body.id = `ranking-profile-${index}`;
+            body.hidden = true;
+            summary.setAttribute("aria-controls", body.id);
+            const feedback = rankingElement("p");
+            feedback.setAttribute("role", "status");
             const showProfile = player => {
                 const metrics = rankingElement("dl", "", "ranking-metrics");
                 for (const [label, amount] of [["Пробник", player.exam], ["Изучено", player.studied == null ? null : `${player.studied}/27`], ["Решено", player.solved]]) {
@@ -282,7 +276,7 @@ export function mountStudyHome(root = document, service = null) {
                     item.append(rankingElement("dt", label), rankingElement("dd", String(amount ?? "—")));
                     metrics.append(item);
                 }
-                body.replaceChildren(metrics);
+                body.replaceChildren(metrics, feedback);
                 if (player.start) {
                     const start = rankingElement("div", "", "ranking-start");
                     const date = rankingElement("time", dateFormat.format(new Date(player.start)));
@@ -291,17 +285,35 @@ export function mountStudyHome(root = document, service = null) {
                     body.append(start);
                 }
             };
-            if (service) {
-                card.addEventListener("toggle", async () => {
-                    if (!card.open || body.children.length) return;
-                    body.textContent = "Загрузка…";
-                    try {
-                        showProfile(await service.player(player.id));
-                    } catch (error) {
-                        body.textContent = error.message;
-                    }
-                });
-            } else showProfile(player);
+            showProfile(player);
+            let loaded = !service;
+            let loading = false;
+            summary.addEventListener("click", async () => {
+                if (!body.hidden) {
+                    body.hidden = true;
+                    summary.setAttribute("aria-expanded", "false");
+                    return;
+                }
+                const opened = list.querySelector('.ranking-summary[aria-expanded="true"]');
+                if (opened) {
+                    opened.setAttribute("aria-expanded", "false");
+                    byId(opened.getAttribute("aria-controls")).hidden = true;
+                }
+                body.hidden = false;
+                summary.setAttribute("aria-expanded", "true");
+                if (loaded || loading) return;
+                loading = true;
+                feedback.textContent = "Загрузка…";
+                try {
+                    showProfile(await service.player(player.id));
+                    loaded = true;
+                    feedback.textContent = "";
+                } catch (error) {
+                    feedback.textContent = error.message;
+                } finally {
+                    loading = false;
+                }
+            });
             card.append(summary, body);
             row.append(card);
             list.append(row);
@@ -323,26 +335,12 @@ export function mountStudyHome(root = document, service = null) {
         byId("profile-exam").textContent = profile.exam ?? "—";
         const studied = topicStatuses.filter(status => status >= 2).length;
         byId("profile-studied").textContent = studied;
-        byId("tracker-studied-count").textContent = `${studied}/${topicStatuses.length}`;
-        byId("tracker-studied-meter").value = studied;
-        byId("profile-since").hidden = !profile.start;
-        if (profile.start) byId("profile-since").textContent = `Подготовка с ${dateFormat.format(new Date(profile.start))}`;
         if (!service) renderRanking();
-        if (service && hasProfile) {
-            root.querySelector(".profile-place").textContent = `${profile.place}-е место`;
+        if (service) {
+            byId("profile-place").textContent = `${profile.place}-е`;
             byId("profile-progress-number").textContent = profile.progress;
             root.querySelector(".ring").style.setProperty("--profile-progress", `${profile.progress}%`);
             root.querySelector(".ring").setAttribute("aria-label", `Общий прогресс ${profile.progress}%`);
-            root.querySelector(".countdown").hidden = profile.daysLeft == null;
-            root.querySelector(".countdown strong").textContent = `${profile.daysLeft ?? ""} дн.`;
-        }
-
-        for (const [key, value] of Object.entries({ studied, week: profile.week, exam: profile.exam })) {
-            const row = byId(`profile-goal-${key}`);
-            const meter = row.querySelector("progress");
-            if (profile.goals?.[key]) meter.max = profile.goals[key];
-            meter.value = value ?? 0;
-            row.querySelector("b").textContent = `${value ?? "—"}/${meter.max}`;
         }
     }
 
@@ -363,6 +361,7 @@ export function mountStudyHome(root = document, service = null) {
     async function writeProgress(feedback, action) {
         if (pendingWrite) return;
         pendingWrite = true;
+        topicStatusControl.disabled = true;
         byId(feedback).textContent = "Сохраняем…";
         try {
             const result = await action();
@@ -374,12 +373,14 @@ export function mountStudyHome(root = document, service = null) {
                 updateSettingsTile(settingsGrid.children[index], index + 1, status);
             }
             updateProfile();
+            updateTopicStatus();
             fillSettings();
             byId(feedback).textContent = "Сохранено.";
         } catch (error) {
             byId(feedback).textContent = error.message;
         } finally {
             pendingWrite = false;
+            topicStatusControl.disabled = !canEdit;
         }
     }
 
@@ -465,21 +466,40 @@ export function mountStudyHome(root = document, service = null) {
         updateSettingsTile(button, number, initial);
         settingsGrid.append(button);
 
-        button.addEventListener("click", () => {
-            if (service) {
-                if (canEdit) void writeProgress("status-feedback", () => service.cycleTopic(number));
-                return;
-            }
-            const status = (topicStatuses[index] + 1) % statuses.length;
-            topicStatuses[index] = status;
-            updateTile(grid.children[index], number, status);
-            updateSettingsTile(button, number, status);
-            updateProfile();
-            byId("status-feedback").textContent = saveSettings()
-                ? `Задание №${number}: ${statuses[status].toLowerCase()}.`
-                : "Применено до перезагрузки.";
-        });
+        button.addEventListener("click", () => cycleTopic(number, "status-feedback"));
     }
+
+    const topicStatusControl = byId("topic-status-control");
+
+    function updateTopicStatus() {
+        if (activeNumber === null) return;
+        const status = topicStatuses[activeNumber - 1];
+        byId("topic-status-preview").replaceChildren(statusMeter(status));
+        byId("topic-status-label").textContent = statuses[status];
+    }
+
+    async function cycleTopic(number, feedback) {
+        if (!canEdit || pendingWrite) return;
+        if (service) {
+            await writeProgress(feedback, () => service.cycleTopic(number));
+            return;
+        }
+        const index = number - 1;
+        const status = (topicStatuses[index] + 1) % statuses.length;
+        topicStatuses[index] = status;
+        updateTile(grid.children[index], number, status);
+        updateSettingsTile(settingsGrid.children[index], number, status);
+        updateProfile();
+        updateTopicStatus();
+        byId(feedback).textContent = saveSettings()
+            ? `Задание №${number}: ${statuses[status].toLowerCase()}.`
+            : "Применено до перезагрузки.";
+    }
+
+    topicStatusControl.addEventListener("click", () => {
+        if (activeNumber !== null) void cycleTopic(activeNumber, "topic-status-feedback");
+    });
+
     updateProfile();
 
     const settingsTabs = [...all("[data-settings-tab]")];
@@ -612,8 +632,6 @@ export function mountStudyHome(root = document, service = null) {
             shellProfile.parentElement.toggleAttribute("data-shared-profile", showShell);
         }
         byId("settings-page").hidden = !settings;
-        byId("home").querySelector(".tracker-coverage").hidden = !hasProfile;
-        byId("home").querySelector(".legend").hidden = !hasProfile;
         byId("ranking-page").hidden = section !== "ranking";
         byId("exams-page").hidden = section !== "exams" || !!exam;
         byId("exam-page").hidden = !exam;
@@ -628,11 +646,11 @@ export function mountStudyHome(root = document, service = null) {
         if (showTopic) {
             const entry = catalog[number];
             for (const button of materialButtons) button.disabled = !entry && button.dataset.material !== "practice";
-            const status = topicStatuses[number - 1];
-            byId("topic-status-link").hidden = !hasProfile;
-            byId("topic-status-link").href = `#settings-task-${number}`;
-            byId("topic-status-preview").replaceChildren(statusMeter(status));
-            byId("topic-status-label").textContent = statuses[status];
+            topicStatusControl.hidden = !hasProfile;
+            topicStatusControl.disabled = !canEdit;
+            topicStatusControl.querySelector(".topic-status-edit").hidden = !canEdit;
+            byId("topic-status-feedback").textContent = "";
+            updateTopicStatus();
             byId("topic-number").textContent = number;
             byId("topic-title").textContent = entry?.title ?? `Задание ${number}`;
             activeType = "Все";

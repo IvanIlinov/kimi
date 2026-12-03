@@ -22,13 +22,11 @@ function snapshot(person: Profile, self: SelfData): StudySnapshot {
             name: person.name,
             place: person.place,
             progress: person.pct,
-            daysLeft: person.daysLeft,
-            studied: person.totals.topics,
             solved: self.tasksTotal,
             week: self.tasksWeek,
             exam: self.exam,
             examMax: self.limits.exam,
-            goals: { studied: person.month.topics.goal, week: self.limits.week, exam: person.month.exam.goal },
+            weekGoal: self.limits.week,
         },
         statuses: self.topics.map(status => STATUS[status]),
     };
@@ -120,7 +118,7 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
                         const { rows } = await api<Week>('/api/week');
                         return rows.map(row => ({
                             id: row.id, name: row.name, current: row.id === personId,
-                            week: row.tasks, goal: data?.profile.goals.week,
+                            week: row.tasks, goal: data?.profile.weekGoal,
                         }));
                     }
                     const { rows } = await api<Arena>('/api/arena?mode=global');

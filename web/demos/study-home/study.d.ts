@@ -3,13 +3,11 @@ export interface StudyProfile {
     start?: string;
     place: number;
     progress: number;
-    daysLeft: number | null;
-    studied: number;
     solved: number;
     week: number;
     exam: number | null;
     examMax: number;
-    goals: { studied: number; week: number; exam: number };
+    weekGoal: number;
 }
 
 export interface StudySnapshot {
@@ -34,7 +32,7 @@ export interface StudyService {
     startAtRanking: boolean;
     settingsActions: HTMLElement;
     ranking(period: 'global' | 'week'): Promise<RankingEntry[]>;
-    player(id: number): Promise<Pick<StudyProfile, 'studied' | 'solved' | 'exam'>>;
+    player(id: number): Promise<Pick<StudyProfile, 'solved' | 'exam'> & { studied: number }>;
     saveProfile(name: string, start: string): Promise<{ name: string; start: string }>;
     addTasks(delta: number): Promise<StudySnapshot>;
     setExam(value: number): Promise<StudySnapshot>;
