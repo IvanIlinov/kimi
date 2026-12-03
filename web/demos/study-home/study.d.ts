@@ -1,12 +1,12 @@
 export interface StudyProfile {
     name: string;
     start?: string;
-    progress: number;
     solved: number;
     week: number;
     exam: number | null;
     examMax: number;
     weekGoal: number;
+    weekActivity?: { days: number[]; today: number };
 }
 
 export interface StudySnapshot {

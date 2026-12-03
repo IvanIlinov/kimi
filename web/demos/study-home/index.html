@@ -24,8 +24,13 @@
     <section id="home">
         <section class="profile" id="profile-card" aria-label="Мой профиль">
             <div class="profile-heading">
-                <span class="identity"><small>Мой профиль</small><strong id="profile-name">Мира Волкова</strong></span>
-                <span class="ring" role="img" aria-label="Общий прогресс 64 процента"><strong><span id="profile-progress-number">64</span><small>%</small></strong><span>Прогресс</span></span>
+                <strong id="profile-name">Мира Волкова</strong>
+                <a class="profile-settings-link" href="#settings-profile">Профиль <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="profile-study">
+                <span>Изучено заданий</span>
+                <strong id="profile-coverage"></strong>
+                <div class="profile-topic-meter" id="profile-topic-meter" aria-hidden="true"></div>
             </div>
         </section>
 
@@ -44,6 +49,10 @@
             </header>
             <div class="weekly-chart" id="weekly-chart" role="progressbar" aria-label="Решено задач за неделю" aria-valuemin="0"></div>
             <p id="weekly-target-note"></p>
+            <div class="week-activity" id="week-activity" hidden>
+                <h3>По дням</h3>
+                <ol id="week-activity-days" aria-label="Решено задач по дням, время Москвы"></ol>
+            </div>
         </section>
 
         <section class="panel practice-launch" id="practice-launch" aria-labelledby="practice-launch-title" hidden>

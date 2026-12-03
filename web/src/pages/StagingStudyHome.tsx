@@ -20,12 +20,12 @@ function snapshot(person: Profile, self: SelfData): StudySnapshot {
     return {
         profile: {
             name: person.name,
-            progress: person.pct,
             solved: self.tasksTotal,
             week: self.tasksWeek,
             exam: self.exam,
             examMax: self.limits.exam,
             weekGoal: self.limits.week,
+            weekActivity: self.weekActivity,
         },
         statuses: self.topics.map(status => STATUS[status]),
     };

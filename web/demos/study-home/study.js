@@ -31,7 +31,7 @@ export function mountStudyHome(root = document, service = null) {
     const all = selector => root.querySelectorAll(selector);
     const byId = id => root.querySelector(`#${id}`);
     const initialStatuses = [3, 3, 2, 1, 3, 2, 0, 1, 3, 0, 2, 1, 3, 3, 0, 2, 1, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0];
-    const initialProfile = { name: "Мира Волкова", start: "2026-09-01", solved: 183, week: 18, weekGoal: 25, exam: 72 };
+    const initialProfile = { name: "Мира Волкова", start: "2026-09-01", solved: 183, week: 18, weekGoal: 25, weekActivity: { days: [4, 2, 6, 6, 0, 0, 0], today: 3 }, exam: 72 };
     const settingsKey = "study-home-settings-v1";
     let saved;
     if (!service) {
@@ -414,9 +414,48 @@ export function mountStudyHome(root = document, service = null) {
         });
     }
 
+    const weekdays = [
+        ["Пн", "Понедельник"], ["Вт", "Вторник"], ["Ср", "Среда"], ["Чт", "Четверг"],
+        ["Пт", "Пятница"], ["Сб", "Суббота"], ["Вс", "Воскресенье"],
+    ];
+
+    function updateWeekActivity(activity) {
+        const container = byId("week-activity");
+        container.hidden = !activity;
+        if (!activity) return;
+        const max = Math.max(1, ...activity.days.map(Math.abs));
+        const days = weekdays.map(([shortName, name], i) => {
+            const count = activity.days[i] ?? 0;
+            const future = i > activity.today;
+            const item = document.createElement("li");
+            item.toggleAttribute("data-today", i === activity.today);
+            item.toggleAttribute("data-negative", count < 0);
+            const description = future ? "предстоит" : count < 0 ? `корректировка минус ${Math.abs(count)}` : taskCount(count);
+            item.setAttribute("aria-label", `${name}, ${description}`);
+            const label = document.createElement("span");
+            label.textContent = shortName;
+            const value = document.createElement("strong");
+            value.textContent = future ? "–" : count < 0 ? `−${Math.abs(count)}` : count;
+            const column = document.createElement("span");
+            column.className = "week-activity-column";
+            column.style.setProperty("--day-fill", `${future ? 0 : Math.abs(count) / max * 100}%`);
+            for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
+            item.append(value, column, label);
+            return item;
+        });
+        byId("week-activity-days").replaceChildren(...days);
+    }
+
     function updateProfile() {
         if (!hasProfile) return;
         byId("profile-name").textContent = profile.name;
+        const covered = topicStatuses.filter(status => status >= 2).length;
+        byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
+        byId("profile-topic-meter").replaceChildren(...topicStatuses.map(status => {
+            const mark = document.createElement("span");
+            mark.dataset.status = status;
+            return mark;
+        }));
         if (!service) renderRanking();
         const goal = profile.weekGoal;
         const weeklyTarget = byId("weekly-target");
@@ -433,12 +472,8 @@ export function mountStudyHome(root = document, service = null) {
             byId("weekly-goal").textContent = ` / ${goal}`;
             byId("weekly-target-note").textContent = remaining ? `До цели ещё ${taskCount(remaining)}` : "Цель выполнена";
         }
+        updateWeekActivity(profile.weekActivity);
         showSelectedTopic();
-        if (service) {
-            byId("profile-progress-number").textContent = profile.progress;
-            root.querySelector(".ring").style.setProperty("--profile-progress", `${profile.progress}%`);
-            root.querySelector(".ring").setAttribute("aria-label", `Общий прогресс ${profile.progress}%`);
-        }
     }
 
     const scoreInput = byId("settings-exam");
@@ -635,12 +670,12 @@ export function mountStudyHome(root = document, service = null) {
         byId("exams-page").querySelector("header p").textContent = "Короткие тренировочные варианты";
     }
 
-    function showSettings(number) {
+    function showSettings(number, profileTab) {
         fillSettings();
         byId("profile-feedback").textContent = "";
         byId("progress-feedback").textContent = "";
         byId("status-feedback").textContent = canEdit ? "Нажми на плитку, чтобы сменить статус." : "";
-        showSettingsTab(hasProfile ? "progress" : "profile");
+        showSettingsTab(!hasProfile || profileTab ? "profile" : "progress");
         if (canEdit && number >= 1 && number <= topicStatuses.length) settingsGrid.children[number - 1].focus();
         else byId("settings-page").querySelector("h1").focus();
     }
@@ -720,7 +755,7 @@ export function mountStudyHome(root = document, service = null) {
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
         const exam = exams.fromHash(location.hash);
-        const settings = /^#settings(?:-task-(\d+))?$/.exec(location.hash);
+        const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
         if (sharedProfile) {
             const showShell = hasProfile && !showTopic && !exam;
@@ -760,7 +795,7 @@ export function mountStudyHome(root = document, service = null) {
             }
             byId("topic-title").focus();
         } else if (settings) {
-            showSettings(Number(settings[1]));
+            showSettings(Number(settings[2]), Boolean(settings[1]));
         } else if (exam) {
             exams.show(exam);
         } else if (section === "exams") {

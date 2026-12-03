@@ -181,6 +181,24 @@ export function getWeekStats(now: number = Date.now(), until: number | null = nu
     return [...stats.values()];
 }
 
+export function weekTaskActivity(userId: number, now = Date.now()) {
+    const dayMs = 86_400_000;
+    const start = weekStartMs(now);
+    const today = Math.floor((now - start) / dayMs);
+    const rows = db.prepare(`
+        SELECT CAST((t.created_at - ?) / ? AS INTEGER) AS day, SUM(t.amount) AS total
+        FROM task_log t
+        JOIN users u ON u.id = t.user_id
+        WHERE t.user_id = ? AND t.cancelled = 0 AND t.created_at BETWEEN ? AND ?
+          AND t.source <> 'admin' AND ABS(t.amount) <= ?
+          AND (t.actor_tg_id IS NULL OR t.actor_tg_id = u.tg_id)
+        GROUP BY day
+    `).all(start, dayMs, userId, start, now, MAX_TASKS_PER_ENTRY) as unknown as { day: number; total: number }[];
+    const days = Array<number>(7).fill(0);
+    for (const { day, total } of rows) days[day] = total;
+    return { days, today };
+}
+
 export interface JournalEntry {
     at: number;
     name: string;

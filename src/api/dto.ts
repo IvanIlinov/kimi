@@ -1,6 +1,7 @@
 // Формы ответов API. Зеркало этих типов лежит в web/src/api/types.ts.
 import { EXAM_MAX, TASKS_GOAL, TOPICS_TOTAL, WEEK_GOAL, monthGoal, monthPct, monthlyResults, onTrack, studyPeriod, visible, weekPct } from '../logic.ts';
 import type { Ranked } from '../logic.ts';
+import { weekTaskActivity } from '../store.ts';
 import type { WeekStat } from '../store.ts';
 import { statusOf } from '../status.ts';
 import type { TopicStatus } from '../status.ts';
@@ -181,6 +182,7 @@ export interface SelfDto {
     topics: TopicStatus[]; // статусы заданий 1..27
     tasksTotal: number;
     tasksWeek: number;
+    weekActivity: ReturnType<typeof weekTaskActivity>;
     exam: number | null;
     limits: { topics: number; tasks: number; week: number; exam: number };
 }
@@ -191,6 +193,7 @@ export function selfDto(r: Ranked): SelfDto {
         topics: Array.from({ length: TOPICS_TOTAL }, (_, i) => statusOf(p, i + 1)),
         tasksTotal: p.tasksTotal,
         tasksWeek: p.tasksWeek,
+        weekActivity: weekTaskActivity(p.id),
         exam: p.exam,
         limits: { topics: TOPICS_TOTAL, tasks: TASKS_GOAL, week: WEEK_GOAL, exam: EXAM_MAX },
     };

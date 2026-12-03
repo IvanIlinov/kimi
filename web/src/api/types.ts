@@ -78,6 +78,7 @@ export interface SelfData {
     topics: TopicStatus[];
     tasksTotal: number;
     tasksWeek: number;
+    weekActivity?: { days: number[]; today: number };
     exam: number | null;
     limits: { topics: number; tasks: number; week: number; exam: number };
 }

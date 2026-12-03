@@ -45,3 +45,31 @@ test('ученик меняет только своё имя и дату под�
         { name: 'Новое имя', start: '2026-09-01' });
     assert.deepEqual(call('GET', { ...student, tgId: 700002, personId: otherId }), { name: 'Анна', start: '' });
 });
+
+test('дневной график группирует подтверждённые задачи по московским дням текущей недели', async () => {
+    const { weekTaskActivity } = await import('../store.ts');
+    const id = addUser(700011, 'Ученик графика');
+    const otherId = addUser(700012, 'Другой ученик графика');
+    const add = db.prepare(`
+        INSERT INTO task_log(user_id, amount, created_at, source, actor_tg_id, cancelled)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const log = (day: string, amount: number, source = 'bot', actor: number | null = 700011, cancelled = 0) =>
+        add.run(id, amount, Date.parse(day), source, actor, cancelled);
+    log('2026-06-07T20:59:00Z', 8);
+    log('2026-06-07T21:00:00Z', 4);
+    log('2026-06-08T21:00:00Z', 6, 'group', null);
+    log('2026-06-09T20:59:00Z', -1);
+    log('2026-06-09T21:00:00Z', 2);
+    log('2026-06-09T21:00:00Z', 8, 'admin');
+    log('2026-06-09T21:00:00Z', 8, 'bot', 700012);
+    log('2026-06-09T21:00:00Z', 8, 'bot', 700011, 1);
+    log('2026-06-09T21:00:00Z', 51);
+    log('2026-06-10T21:00:00Z', 7);
+    add.run(otherId, 18, Date.parse('2026-06-08T19:00:00Z'), 'bot', 700012, 0);
+
+    assert.deepEqual(weekTaskActivity(id, Date.parse('2026-06-10T10:00:00Z')), {
+        days: [4, 5, 2, 0, 0, 0, 0],
+        today: 2,
+    });
+});
