@@ -31,7 +31,7 @@ export function mountStudyHome(root = document, service = null) {
     const all = selector => root.querySelectorAll(selector);
     const byId = id => root.querySelector(`#${id}`);
     const initialStatuses = [3, 3, 2, 1, 3, 2, 0, 1, 3, 0, 2, 1, 3, 3, 0, 2, 1, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0];
-    const initialProfile = { name: "Мира Волкова", start: "2026-09-01", solved: 183, week: 18, exam: 72 };
+    const initialProfile = { name: "Мира Волкова", start: "2026-09-01", solved: 183, week: 18, weekGoal: 25, exam: 72 };
     const settingsKey = "study-home-settings-v1";
     let saved;
     if (!service) {
@@ -193,6 +193,30 @@ export function mountStudyHome(root = document, service = null) {
         else tile.append(statusMeter(status));
     }
 
+    const practiceLaunch = byId("start-practice");
+    let practiceTopic = 11;
+
+    function showSelectedTopic() {
+        const entry = catalog[selectedTopic];
+        byId("selected-topic-title").textContent = entry?.title ?? `Задание №${selectedTopic}`;
+        const label = byId("selected-topic-status");
+        label.textContent = hasProfile ? statuses[topicStatuses[selectedTopic - 1]] : "";
+        practiceTopic = entry?.tasks.length ? selectedTopic : 11;
+        const practice = catalog[practiceTopic];
+        byId("practice-launch-topic").textContent = `№${practiceTopic} · ${practice.title}`;
+        byId("practice-launch-count").textContent = taskCount(practice.tasks.length);
+        practiceLaunch.href = `#task-${practiceTopic}`;
+    }
+
+    function taskCount(count) {
+        const last = count % 10;
+        const ending = count % 100 >= 11 && count % 100 <= 14 ? "задач"
+            : last === 1 ? "задача" : last >= 2 && last <= 4 ? "задачи" : "задач";
+        return `${count} ${ending}`;
+    }
+
+    practiceLaunch.addEventListener("click", () => selectedMaterial.set(practiceTopic, "practice"));
+
     function updateChoice(choice, number, status) {
         const tile = choice.firstElementChild;
         updateTile(tile, number, status);
@@ -208,6 +232,7 @@ export function mountStudyHome(root = document, service = null) {
             choice.toggleAttribute("data-nearby", distance === 1);
             choice.tabIndex = distance === 0 ? 0 : -1;
         }
+        showSelectedTopic();
     }
 
     function centerChoice(number, behavior = "instant") {
@@ -393,6 +418,22 @@ export function mountStudyHome(root = document, service = null) {
         if (!hasProfile) return;
         byId("profile-name").textContent = profile.name;
         if (!service) renderRanking();
+        const goal = profile.weekGoal;
+        const weeklyTarget = byId("weekly-target");
+        weeklyTarget.hidden = !sharedProfile || !goal;
+        if (goal) {
+            const done = Math.max(profile.week, 0);
+            const remaining = Math.max(goal - done, 0);
+            const chart = byId("weekly-chart");
+            chart.style.setProperty("--weekly-fill", `${Math.min(done / goal, 1) * 100}%`);
+            chart.setAttribute("aria-valuemax", goal);
+            chart.setAttribute("aria-valuenow", Math.min(done, goal));
+            chart.setAttribute("aria-valuetext", `${done} из ${goal}`);
+            byId("weekly-count").textContent = done;
+            byId("weekly-goal").textContent = ` / ${goal}`;
+            byId("weekly-target-note").textContent = remaining ? `До цели ещё ${taskCount(remaining)}` : "Цель выполнена";
+        }
+        showSelectedTopic();
         if (service) {
             byId("profile-progress-number").textContent = profile.progress;
             root.querySelector(".ring").style.setProperty("--profile-progress", `${profile.progress}%`);
@@ -733,6 +774,8 @@ export function mountStudyHome(root = document, service = null) {
             if (previous) topicTrack.children[selectedTopic - 1].focus({ preventScroll: true });
         }
     }
+
+    byId("practice-launch").hidden = !sharedProfile;
 
     if (service && !hasProfile) {
         profileForm.hidden = true;

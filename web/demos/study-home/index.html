@@ -31,6 +31,28 @@
 
         <section aria-label="Выбор задания">
             <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
+            <div class="topic-selection">
+                <strong id="selected-topic-title"></strong>
+                <span id="selected-topic-status"></span>
+            </div>
+        </section>
+
+        <section class="panel weekly-target" id="weekly-target" aria-labelledby="weekly-target-title" hidden>
+            <header class="weekly-target-heading">
+                <h2 id="weekly-target-title">Цель недели</h2>
+                <p class="weekly-target-count"><strong id="weekly-count"></strong><span id="weekly-goal"></span></p>
+            </header>
+            <div class="weekly-chart" id="weekly-chart" role="progressbar" aria-label="Решено задач за неделю" aria-valuemin="0"></div>
+            <p id="weekly-target-note"></p>
+        </section>
+
+        <section class="panel practice-launch" id="practice-launch" aria-labelledby="practice-launch-title" hidden>
+            <div>
+                <h2 id="practice-launch-title">Практика</h2>
+                <p id="practice-launch-topic"></p>
+                <p class="practice-launch-count" id="practice-launch-count"></p>
+            </div>
+            <a href="#task-11" id="start-practice">Решать <span aria-hidden="true">›</span></a>
         </section>
     </section>
 
