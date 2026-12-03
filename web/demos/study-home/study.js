@@ -444,25 +444,28 @@ export function mountStudyHome(root = document, service = null) {
         byId("week-activity-days").replaceChildren(...days);
     }
 
-    function updateBeacon(covered) {
+    function updateGarden(covered) {
         const milestones = [1, 5, 10, 18, 27];
-        const parts = byId("study-beacon").children;
+        const parts = byId("study-garden").children;
         for (const [i, count] of milestones.entries()) {
             parts[i].toggleAttribute("data-built", covered >= count);
         }
-        const next = milestones.find(count => covered < count);
-        byId("beacon-progress").textContent = next === undefined ? "Маяк зажжён"
-            : `Ещё ${next - covered} ${next - covered === 1 ? "задание" : next - covered >= 2 && next - covered <= 4 ? "задания" : "заданий"} до детали`;
+        const next = milestones.findIndex(count => covered < count);
+        const partsToGrow = ["горшочек", "стебель", "первый лист", "второй лист", "цветок"];
+        const remaining = (milestones[next] ?? covered) - covered;
+        const unit = remaining === 1 ? "задание" : remaining <= 4 ? "задания" : "заданий";
+        byId("garden-progress").textContent = next === -1 ? "Подсолнух расцвёл!"
+            : `Ещё ${remaining} ${unit} — появится ${partsToGrow[next]}`;
     }
 
     function updateProfile() {
         if (!hasProfile) {
-            updateBeacon(0);
+            updateGarden(0);
             return;
         }
         byId("profile-name").textContent = profile.name;
         const covered = topicStatuses.filter(status => status >= 2).length;
-        updateBeacon(covered);
+        updateGarden(covered);
         byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
         byId("profile-topic-meter").replaceChildren(...topicStatuses.map(status => {
             const mark = document.createElement("span");

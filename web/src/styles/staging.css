@@ -1,16 +1,20 @@
 @import "./glass.css";
 
 :root[data-theme="graphite"] {
-    --bg: #111519;
-    --surface: #191f24;
-    --surface-strong: #232b31;
+    color-scheme: light;
+    --font-display: var(--font-ui);
+    --bg: #fff8df;
+    --surface: #fffcf0;
+    --surface-strong: #f6e7bc;
     --border: var(--glass-edge);
-    --text: #f6f8f7;
-    --muted: #a8b2b9;
-    --on-accent: #171403;
+    --text: #302619;
+    --accent: #c4871b;
+    --warn: #975608;
+    --muted: #6a5940;
+    --on-accent: #4e310f;
     --control-shape: inset(0 round 5px);
     --graphite-raised: var(--glass-static-shadow);
-    --graphite-recessed: inset 0 2px 4px #080c108c, 0 1px #74818a22;
+    --graphite-recessed: inset 0 2px 4px #a77a1920, 0 1px #ffffff88;
     --graphite-accent: var(--glass-gold);
     --graphite-accent-rim: inset 0 0 0 1px #fff3a058, inset 0 -2px #92700338, 0 0 11px #ffd40025;
 }
@@ -149,3 +153,6 @@
     overflow: auto;
 }
 .study-live[hidden] { display: none; }
+
+[data-theme="graphite"] .tab:not(.active) { color: var(--text); }
+[data-theme="graphite"] :is(.row-right, .admin-lesson) { color: var(--text); }
