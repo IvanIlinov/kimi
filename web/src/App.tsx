@@ -10,15 +10,9 @@ import { HistoryPage } from './pages/HistoryPage';
 import { AdminHomePage } from './pages/AdminHomePage';
 import { TopicsPage } from './pages/TopicsPage';
 import { StudentHomePage } from './pages/StudentHomePage';
+import { StudyTopicPage } from './pages/StudyTopicPage';
+import { isStaging } from './lib/staging';
 import { insideTelegram, useBackButton } from './lib/telegram';
-
-const STAGING_API = 'https://staging-82-148-234-108.sslip.io';
-const STUDY_DEMOS = (import.meta.env.VITE_API_URL === STAGING_API || import.meta.env.VITE_API_URL === `${STAGING_API}/`)
-    ? [
-        { label: 'Демо', icon: 'eye', href: '/demos/study-home/' },
-        { label: 'Демо-2', icon: 'eye', href: '/demos/study-home/?design=2' },
-    ]
-    : undefined;
 
 type TabId = 'home' | 'week' | 'topics' | 'arena' | 'adminHistory';
 
@@ -44,11 +38,13 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const [preview, setPreview] = useState<Preview | null>(null);
     const me = useApi<Me>(preview ? `/api/me?preview=${preview.mode === 'guest' ? 'guest' : preview.id}` : '/api/me');
     const [tab, setTab] = useState<TabId | null>(null);
+    const [studyOpen, setStudyOpen] = useState(false);
     const [openId, setOpenId] = useState<number | null>(null);
 
     const startPreview = (id: number, editing = false, initialTab: 'home' | 'topics' = 'home') => {
         setPreviewAs(editing ? `edit:${id}` : String(id));
         setPreview({ mode: 'student', id, editing });
+        setStudyOpen(false);
         setOpenId(null);
         setTab(initialTab);
     };
@@ -56,6 +52,7 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const startGuestPreview = () => {
         setPreviewAs('guest');
         setPreview({ mode: 'guest' });
+        setStudyOpen(false);
         setOpenId(null);
         setTab('arena');
     };
@@ -63,11 +60,18 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const stopPreview = () => {
         setPreviewAs(null);
         setPreview(null);
+        setStudyOpen(false);
         setOpenId(null);
         setTab(preview?.mode === 'student' && preview.editing ? 'arena' : 'week');
     };
 
-    useBackButton(openId !== null ? () => setOpenId(null) : preview ? stopPreview : null);
+    const backFromStudy = () => {
+        const problem = document.activeElement?.closest<HTMLDialogElement>('.study-dialog[open]');
+        if (problem) problem.close();
+        else setStudyOpen(false);
+    };
+
+    useBackButton(studyOpen ? backFromStudy : openId !== null ? () => setOpenId(null) : preview ? stopPreview : null);
 
     if (!insideTelegram || me.error || !me.data) {
         const message = insideTelegram ? me.error : 'Откройте Арену через Telegram-бота';
@@ -95,6 +99,7 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     const open = (id: number) => setOpenId(id);
 
     const go = (id: TabId) => {
+        setStudyOpen(false);
         setOpenId(null);
         setTab(id);
     };
@@ -104,7 +109,10 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     else if (active === 'week') page = <AdminHomePage onPreview={startPreview} onGuestPreview={startGuestPreview} />;
     else if (active === 'adminHistory') page = <HistoryPage />;
     else if (active === 'home') page = <StudentHome autoOpenWeeklyRecap={me.data.role === 'student' && !preview} />;
-    else if (active === 'topics') page = <TopicsPage readOnly={preview !== null && !editingStudent} />;
+    else if (active === 'topics') page = studyOpen
+        ? <StudyTopicPage onBack={() => setStudyOpen(false)} />
+        : <TopicsPage readOnly={preview !== null && !editingStudent}
+            onStudy={isStaging ? () => setStudyOpen(true) : undefined} />;
     else {
         const admin = tabs === ADMIN_TABS;
         page = <ArenaPage viewer={me.data} onOpen={admin ? (id) => startPreview(id, true) : open}
@@ -114,7 +122,7 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     return (
         <div class="arena-shell">
             {page}
-            <TabBar tabs={tabs} active={openId !== null ? null : active} onChange={go} links={STUDY_DEMOS}
+            <TabBar tabs={tabs} active={openId !== null ? null : active} onChange={go}
                 exit={preview ? {
                     label: editingStudent ? 'Вернуться в рейтинг' : 'Выйти из просмотра',
                     onClick: stopPreview,

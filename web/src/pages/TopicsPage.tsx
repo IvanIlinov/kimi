@@ -33,7 +33,7 @@ const STUDY_ORDER = [
     24, 26,
 ];
 
-export function TopicsPage({ readOnly = false }: { readOnly?: boolean }) {
+export function TopicsPage({ readOnly = false, onStudy }: { readOnly?: boolean; onStudy?: () => void }) {
     const { data, error, setData } = useApi<SelfData>('/api/self');
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState('');
@@ -86,7 +86,10 @@ export function TopicsPage({ readOnly = false }: { readOnly?: boolean }) {
             </Card>
 
             <Card class="topic-board">
-                <Label>Задания: нажмите, чтобы сменить статус</Label>
+                <div class={onStudy ? 'topic-board-heading' : undefined}>
+                    <Label>Задания: нажмите, чтобы сменить статус</Label>
+                    {onStudy && <button class="chip primary" type="button" onClick={onStudy}>Изучить №11</button>}
+                </div>
                 <div class="grid">
                     {topicNumbers.map((number) => {
                         const status = data.topics[number - 1];
