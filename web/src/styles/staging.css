@@ -1,23 +1,22 @@
+@import "./glass.css";
+
 :root[data-theme="graphite"] {
     --bg: #111519;
     --surface: #191f24;
     --surface-strong: #232b31;
-    --border: #343d44;
+    --border: var(--glass-edge);
     --text: #f6f8f7;
     --muted: #a8b2b9;
     --on-accent: #171403;
     --control-shape: inset(0 round 5px);
-    --graphite-raised: inset 0 0 0 2px #10161a50, inset 0 1px #ffffff0f, 0 4px 11px #06090c42;
+    --graphite-raised: var(--glass-static-shadow);
     --graphite-recessed: inset 0 2px 4px #080c108c, 0 1px #74818a22;
-    --graphite-accent: linear-gradient(160deg, #ffe24b, var(--accent) 76%);
+    --graphite-accent: var(--glass-gold);
     --graphite-accent-rim: inset 0 0 0 1px #fff3a058, inset 0 -2px #92700338, 0 0 11px #ffd40025;
 }
 
 [data-theme="graphite"] .arena-shell {
-    background:
-        radial-gradient(ellipse at 78% 4%, #32444d4d, transparent 44%),
-        radial-gradient(ellipse at -12% 34%, #74a4420c, transparent 41%),
-        #13181c;
+    background: var(--glass-glow);
     --cap-drop: 0px;
 }
 
@@ -25,8 +24,8 @@
     --plate-extension: 0px;
     margin-inline-end: 0;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
+    border-radius: 13px;
+    background: var(--glass-surface);
     box-shadow: var(--graphite-raised);
 }
 
@@ -38,11 +37,11 @@
 [data-theme="graphite"] .arena-shell :is(.student-identity, .leader, .task-entry, .admin-preview-actions) {
     border-inline-start: 3px solid var(--accent);
     color: var(--text);
-    background: linear-gradient(112deg, #272923, var(--surface) 52%);
+    background: linear-gradient(110deg, #ffd40014, transparent 55%), var(--glass-surface);
 }
 
 [data-theme="graphite"] .leader :is(.label, .kpi span) { color: var(--muted); }
-[data-theme="graphite"] .student-identity .pill { background: #13181c; border-color: var(--border); }
+[data-theme="graphite"] .student-identity .pill { background: var(--glass-inset); border-color: var(--border); }
 [data-theme="graphite"] .student-ring {
     width: clamp(65px, 19vw, 89px);
     border: 1px solid #6f925b;
@@ -52,7 +51,7 @@
 [data-theme="graphite"] .student-totals .metric-tile {
     clip-path: none;
     border-radius: 5px;
-    background: var(--surface-strong);
+    background: var(--glass-control);
     box-shadow: var(--graphite-recessed);
 }
 
@@ -63,7 +62,7 @@
 
 [data-theme="graphite"] :is(.chip:not(.danger), .tab, .topic-order-toggle) {
     border: 1px solid var(--border);
-    background: var(--surface-strong);
+    background: var(--glass-control);
     box-shadow: var(--graphite-raised);
 }
 
@@ -73,6 +72,12 @@
     color: var(--on-accent);
     background: var(--graphite-accent);
     box-shadow: var(--graphite-accent-rim);
+}
+
+[data-theme="graphite"] :is(.arena-shell .tabbar, .weekly-recap, .modal-dialog > .card) {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
 }
 
 [data-theme="graphite"] .arena-shell .tabbar {
@@ -103,7 +108,7 @@
 [data-theme="graphite"] .ranking-scroll > :is(.row, .row-with-actions) {
     border: 1px solid var(--border);
     border-radius: 5px;
-    background: var(--surface);
+    background: var(--glass-surface);
     box-shadow: var(--graphite-raised);
 }
 
@@ -115,14 +120,14 @@
 
 [data-theme="graphite"] :is(.row-right, .admin-lesson, .admin-input, .exam input, .modal-form input, .modal-form select) {
     border-radius: 5px;
-    background: #13181c;
+    background: var(--glass-inset);
     box-shadow: var(--graphite-recessed);
 }
 
 [data-theme="graphite"] .task-entry .label { color: var(--muted); }
 [data-theme="graphite"] .task-entry .warn { color: var(--warn); }
 [data-theme="graphite"] .task-entry .tasks-week {
-    background: #13181c;
+    background: var(--glass-inset);
     box-shadow: var(--graphite-recessed);
 }
 [data-theme="graphite"] .arena-shell .layout-ranking { gap: 7px; }
@@ -134,7 +139,7 @@
 [data-theme="graphite"] .layout-ranking .segmented button.on { background: var(--graphite-accent); }
 
 [data-theme="graphite"] .weekly-recap {
-    background: var(--surface);
+    background: var(--glass-surface);
     box-shadow: var(--graphite-raised);
 }
 

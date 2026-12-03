@@ -94,20 +94,31 @@ progress::-moz-progress-bar {
 }
 .topic-carousel {
     --choice-width: clamp(61px, 21vw, 82px);
-    display: flex;
-    align-items: center;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     touch-action: pan-x pinch-zoom;
-    padding: 7px max(0px, calc((100% - var(--choice-width)) / 2));
+    padding-block: 7px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+}
+/* The track owns both end gutters so they count toward the scrollable width. */
+.topic-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+}
+.topic-track::before, .topic-track::after {
+    content: "";
+    flex: none;
+    width: var(--topic-gutter, 0px);
+    height: 1px;
 }
 .topic-carousel::-webkit-scrollbar { display: none; }
 .topic-choice {
     display: grid;
     place-items: center;
-    flex: 0 0 var(--choice-width);
+    flex: none;
+    width: var(--choice-width);
     min-width: 0;
     height: var(--choice-width);
     scroll-snap-align: center;

@@ -65,6 +65,7 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     const carousel = byId("topics");
+    const topicTrack = carousel.firstElementChild;
     const shellProfile = byId("study-shell-profile");
     const sharedProfile = service || document.documentElement.dataset.design === "2";
     if (sharedProfile) shellProfile.append(byId("profile-card"));
@@ -200,7 +201,7 @@ export function mountStudyHome(root = document, service = null) {
 
     function markSelection(number) {
         selectedTopic = number;
-        for (const [index, choice] of [...carousel.children].entries()) {
+        for (const [index, choice] of [...topicTrack.children].entries()) {
             const distance = Math.abs(index + 1 - number);
             if (distance === 0) choice.setAttribute("aria-current", "true");
             else choice.removeAttribute("aria-current");
@@ -210,9 +211,11 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     function centerChoice(number, behavior = "instant") {
-        const choice = carousel.children[number - 1];
+        const choice = topicTrack.children[number - 1];
         const width = choice.getBoundingClientRect().width;
-        if (width) carousel.scrollTo({ left: width * (number - 1), behavior });
+        if (!width) return;
+        carousel.style.setProperty("--topic-gutter", `${Math.max(0, (carousel.clientWidth - width) / 2)}px`);
+        carousel.scrollTo({ left: width * (number - 1), behavior });
     }
 
     for (const [index, status] of topicStatuses.entries()) {
@@ -234,11 +237,11 @@ export function mountStudyHome(root = document, service = null) {
             event.preventDefault();
             centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
         });
-        carousel.append(choice);
+        topicTrack.append(choice);
     }
 
     carousel.addEventListener("scroll", () => {
-        const width = carousel.firstElementChild.getBoundingClientRect().width;
+        const width = topicTrack.firstElementChild.getBoundingClientRect().width;
         if (!width) return;
         const number = Math.max(1, Math.min(topicStatuses.length, Math.round(carousel.scrollLeft / width) + 1));
         if (number !== selectedTopic) markSelection(number);
@@ -252,7 +255,7 @@ export function mountStudyHome(root = document, service = null) {
             : Math.max(1, Math.min(topicStatuses.length, selectedTopic + offset));
         markSelection(number);
         centerChoice(number);
-        carousel.children[number - 1].focus({ preventScroll: true });
+        topicTrack.children[number - 1].focus({ preventScroll: true });
     });
 
     const resizeCarousel = new ResizeObserver(() => {
@@ -422,7 +425,7 @@ export function mountStudyHome(root = document, service = null) {
             Object.assign(profile, progress);
             topicStatuses.splice(0, topicStatuses.length, ...result.statuses);
             for (const [index, status] of topicStatuses.entries()) {
-                updateChoice(carousel.children[index], index + 1, status);
+                updateChoice(topicTrack.children[index], index + 1, status);
                 updateSettingsTile(settingsGrid.children[index], index + 1, status);
             }
             updateProfile();
@@ -540,7 +543,7 @@ export function mountStudyHome(root = document, service = null) {
         const index = number - 1;
         const status = (topicStatuses[index] + 1) % statuses.length;
         topicStatuses[index] = status;
-        updateChoice(carousel.children[index], number, status);
+        updateChoice(topicTrack.children[index], number, status);
         updateSettingsTile(settingsGrid.children[index], number, status);
         updateProfile();
         updateTopicStatus();
@@ -727,7 +730,7 @@ export function mountStudyHome(root = document, service = null) {
         } else {
             markSelection(selectedTopic);
             centerChoice(selectedTopic);
-            if (previous) carousel.children[selectedTopic - 1].focus({ preventScroll: true });
+            if (previous) topicTrack.children[selectedTopic - 1].focus({ preventScroll: true });
         }
     }
 

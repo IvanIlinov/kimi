@@ -1,0 +1,16 @@
+:root {
+    --glass-surface: linear-gradient(145deg, #5b718650, #25384728 42%, #121d2ed4), #1b2430b8;
+    --glass-control: linear-gradient(155deg, #c5dcff2c, #6683a30b 43%, #09111f82), #273548be;
+    --glass-inset: linear-gradient(150deg, #293b525e, #101925cc);
+    --glass-edge: #afc9e747;
+    --glass-shadow: inset 0 1px #f0f7ff3d, inset 1px 0 #c4e0ff17,
+        inset 0 -1px #070c18b0, 0 6px 18px #06112066;
+    --glass-static-shadow: inset 0 1px #eaf5ff32, inset 0 -1px #0b122593, 0 3px 9px #08101c47;
+    --glass-gold: linear-gradient(160deg, #fff2b3 0%, #ffdf45 27%, #ffd400 64%, #ecc300 100%);
+    --glass-glow:
+        radial-gradient(ellipse at 83% 3%, #759bc238, transparent 48%),
+        radial-gradient(ellipse at 9% 37%, #43779526, transparent 47%),
+        radial-gradient(ellipse at 50% 103%, #b09a322b, transparent 44%),
+        #111923;
+    --glass-blur: blur(15px) saturate(145%);
+}
