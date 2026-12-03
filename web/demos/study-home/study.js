@@ -202,9 +202,7 @@ export function mountStudyHome(root = document, service = null) {
         const label = byId("selected-topic-status");
         label.textContent = hasProfile ? statuses[topicStatuses[selectedTopic - 1]] : "";
         practiceTopic = entry?.tasks.length ? selectedTopic : 11;
-        const practice = catalog[practiceTopic];
-        byId("practice-launch-topic").textContent = `№${practiceTopic} · ${practice.title}`;
-        byId("practice-launch-count").textContent = taskCount(practice.tasks.length);
+        byId("practice-launch-topic").textContent = `Решать №${practiceTopic}`;
         practiceLaunch.href = `#task-${practiceTopic}`;
     }
 
@@ -446,10 +444,25 @@ export function mountStudyHome(root = document, service = null) {
         byId("week-activity-days").replaceChildren(...days);
     }
 
+    function updateBeacon(covered) {
+        const milestones = [1, 5, 10, 18, 27];
+        const parts = byId("study-beacon").children;
+        for (const [i, count] of milestones.entries()) {
+            parts[i].toggleAttribute("data-built", covered >= count);
+        }
+        const next = milestones.find(count => covered < count);
+        byId("beacon-progress").textContent = next === undefined ? "Маяк зажжён"
+            : `Ещё ${next - covered} ${next - covered === 1 ? "задание" : next - covered >= 2 && next - covered <= 4 ? "задания" : "заданий"} до детали`;
+    }
+
     function updateProfile() {
-        if (!hasProfile) return;
+        if (!hasProfile) {
+            updateBeacon(0);
+            return;
+        }
         byId("profile-name").textContent = profile.name;
         const covered = topicStatuses.filter(status => status >= 2).length;
+        updateBeacon(covered);
         byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
         byId("profile-topic-meter").replaceChildren(...topicStatuses.map(status => {
             const mark = document.createElement("span");
