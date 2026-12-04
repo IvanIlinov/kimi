@@ -453,11 +453,6 @@ export function mountStudyHome(root = document, service = null) {
         byId("profile-name").textContent = profile.name;
         const covered = topicStatuses.filter(status => status >= 2).length;
         byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
-        byId("profile-topic-meter").replaceChildren(...topicStatuses.map(status => {
-            const mark = document.createElement("span");
-            mark.dataset.status = status;
-            return mark;
-        }));
         if (!service) renderRanking();
         const goal = profile.weekGoal;
         const weeklyTarget = byId("weekly-target");
