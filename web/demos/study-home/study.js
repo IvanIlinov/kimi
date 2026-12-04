@@ -259,6 +259,41 @@ export function mountStudyHome(root = document, service = null) {
         topicRail.scrollLeft = next;
     }, { passive: false });
 
+    let railDrag;
+    let suppressRailClick = false;
+
+    topicRail.addEventListener("pointerdown", event => {
+        suppressRailClick = false;
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        railDrag = { id: event.pointerId, x: event.clientX, left: topicRail.scrollLeft };
+        (event.target.closest("a") ?? topicRail).setPointerCapture(event.pointerId);
+    });
+
+    topicRail.addEventListener("pointermove", event => {
+        if (railDrag?.id !== event.pointerId) return;
+        const distance = event.clientX - railDrag.x;
+        if (!suppressRailClick && Math.abs(distance) < 6) return;
+        if (!suppressRailClick) {
+            suppressRailClick = true;
+            topicRail.setAttribute("data-dragging", "");
+        }
+        topicRail.scrollLeft = railDrag.left - distance;
+    });
+
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        topicRail.addEventListener(type, event => {
+            if (railDrag?.id !== event.pointerId) return;
+            railDrag = undefined;
+            topicRail.removeAttribute("data-dragging");
+        });
+    }
+
+    topicRail.addEventListener("click", event => {
+        if (suppressRailClick && event.detail && event.pointerType !== "touch") event.preventDefault();
+        suppressRailClick = false;
+    });
+    topicRail.addEventListener("dragstart", event => event.preventDefault());
+
     function measureCarousel() {
         choiceWidth = topicTrack.firstElementChild.getBoundingClientRect().width;
         if (choiceWidth) {
