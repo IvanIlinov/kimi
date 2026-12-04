@@ -64,8 +64,9 @@ export function App({ StudentHome = StudentHomePage } = {}) {
         setTab(preview?.mode === 'student' && preview.editing ? 'arena' : 'week');
     };
 
+    const editingStudent = preview?.mode === 'student' && preview.editing;
     const isStudyShell = isStaging && !!me.data && (preview !== null || me.data.role !== 'admin' || !adminOpen);
-    useBackButton(isStudyShell ? null : openId !== null ? () => setOpenId(null) : preview ? stopPreview : null);
+    useBackButton(isStudyShell ? null : openId !== null ? () => setOpenId(null) : editingStudent ? stopPreview : null);
 
     if (!insideTelegram || me.error || !me.data) {
         const message = insideTelegram ? me.error : 'Откройте Арену через Telegram-бота';
@@ -73,7 +74,7 @@ export function App({ StudentHome = StudentHomePage } = {}) {
             <div class="arena-shell">
                 <Screen title="Арена">
                     {message ? <Empty text={message} /> : <Loading />}
-                    {message && preview && <button class="chip" onClick={stopPreview}>Выйти из предпросмотра</button>}
+                    {message && editingStudent && <button class="chip" onClick={stopPreview}>Выйти из предпросмотра</button>}
                 </Screen>
             </div>
         );
@@ -82,14 +83,15 @@ export function App({ StudentHome = StudentHomePage } = {}) {
     if (isStudyShell) {
         const personId = preview ? (preview.mode === 'student' ? preview.id : null)
             : me.data.role === 'admin' ? null : me.data.personId;
-        const canEdit = preview ? preview.mode === 'student' && preview.editing : me.data.role === 'student';
+        const canEdit = preview ? editingStudent : me.data.role === 'student';
         return <StagingStudyHome key={preview ? (preview.mode === 'guest' ? 'guest-preview' : `student-preview-${preview.id}`) : me.data.role}
             personId={personId} canEdit={canEdit} canEditProfile={!preview && canEdit}
+            simulateEdits={preview?.mode === 'student' && !preview.editing}
             onAdmin={me.data.role === 'admin' && !preview ? () => {
                 setAdminOpen(true);
                 setTab('week');
             } : undefined}
-            onExit={preview ? stopPreview : undefined} />;
+            onExit={editingStudent ? stopPreview : undefined} />;
     }
 
     const tabs = preview?.mode === 'guest'
@@ -102,7 +104,6 @@ export function App({ StudentHome = StudentHomePage } = {}) {
 
     const defaultTab = tabs === STUDENT_TABS ? 'home' : tabs === ADMIN_TABS ? 'week' : tabs[0].id;
     const active = tab && tabs.some((t) => t.id === tab) ? tab : defaultTab;
-    const editingStudent = preview?.mode === 'student' && preview.editing;
     const open = (id: number) => setOpenId(id);
 
     const go = (id: TabId) => {
@@ -126,10 +127,10 @@ export function App({ StudentHome = StudentHomePage } = {}) {
         <div class="arena-shell">
             {page}
             <TabBar tabs={tabs} active={openId !== null ? null : active} onChange={go}
-                exit={preview ? {
-                    label: editingStudent ? 'Вернуться в рейтинг' : 'Выйти из просмотра',
+                exit={editingStudent ? {
+                    label: 'Вернуться в рейтинг',
                     onClick: stopPreview,
-                } : isStaging && adminOpen ? {
+                } : !preview && isStaging && adminOpen ? {
                     label: 'Вернуться к заданиям',
                     onClick: () => setAdminOpen(false),
                 } : undefined} />

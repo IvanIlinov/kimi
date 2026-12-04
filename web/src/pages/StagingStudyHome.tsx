@@ -7,6 +7,7 @@ import graphiteStyles from '../../demos/study-home/production-theme.css?inline';
 import { api } from '../api/client';
 import type { Arena, Profile, SelfData, Week } from '../api/types';
 import { useBackButton } from '../lib/telegram';
+import { normalizeName } from '../../../src/names';
 import { Empty, Loading, Screen } from '../components/ui';
 
 const template = demoHtml.slice(demoHtml.indexOf('<body>') + '<body>'.length, demoHtml.indexOf('</body>'));
@@ -36,11 +37,12 @@ interface Props {
     personId: number | null;
     canEdit: boolean;
     canEditProfile: boolean;
+    simulateEdits: boolean;
     onAdmin?: () => void;
     onExit?: () => void;
 }
 
-export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, onExit }: Props) {
+export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEdits, onAdmin, onExit }: Props) {
     const host = useRef<HTMLDivElement>(null);
     const mounted = useRef<ReturnType<typeof mountStudyHome>>();
     const actions = useRef({ onAdmin, onExit });
@@ -70,6 +72,8 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
                 ]));
             if (!active) return;
             const data = person && self ? snapshot(person, self) : null;
+            // Keep the student preview interactive without sending changes to the student's account.
+            const simulated = simulateEdits && data ? structuredClone(data) : null;
             const stylesheet = document.createElement('style');
             stylesheet.textContent = theme;
             const content = document.createElement('template');
@@ -78,7 +82,7 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
             settingsActions.className = 'study-account-actions';
             const controls = [
                 ['Управление', actions.current.onAdmin],
-                ['Выйти из просмотра', actions.current.onExit],
+                ['Вернуться в рейтинг', actions.current.onExit],
             ] as const;
             for (const [label, run] of controls) {
                 if (!run) continue;
@@ -91,7 +95,7 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
             }
             if (!person) {
                 const text = document.createElement('p');
-                text.textContent = actions.current.onAdmin ? 'Режим администратора' : 'Гостевой просмотр';
+                text.textContent = actions.current.onAdmin ? 'Режим администратора' : 'Гостевой режим';
                 settingsActions.prepend(text);
             }
 
@@ -106,9 +110,14 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
             const service: StudyService = {
                 profile: data ? { ...data.profile, ...settings } : null,
                 statuses: data?.statuses,
-                canEdit,
-                canEditProfile: canEditProfile && settings !== null,
+                canEdit: canEdit || simulated !== null,
+                canEditProfile: (canEditProfile || simulated !== null) && settings !== null,
                 async saveProfile(name, start) {
+                    if (simulated) {
+                        const profile = { name: normalizeName(name), start };
+                        Object.assign(simulated.profile, profile);
+                        return profile;
+                    }
                     return api('/api/self/profile', { method: 'POST', body: { name, start } });
                 },
                 startAtRanking: personId === null && !actions.current.onAdmin,
@@ -128,9 +137,26 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
                     const result = await api<Profile>(`/api/profile/${id}`);
                     return { studied: result.totals.topics, solved: result.totals.tasks, exam: result.totals.exam };
                 },
-                addTasks: amount => write('/api/self/tasks', { amount }),
-                setExam: value => write('/api/self/exam', { value }),
-                cycleTopic: topic => write(`/api/self/topics/${topic}/cycle`),
+                async addTasks(amount) {
+                    if (!simulated) return write('/api/self/tasks', { amount });
+                    const { profile } = simulated;
+                    if (profile.solved + amount < 0) throw new Error('Всего задач не может стать меньше нуля');
+                    profile.solved += amount;
+                    profile.week += amount;
+                    const activity = profile.weekActivity;
+                    if (activity) activity.days[activity.today] += amount;
+                    return simulated;
+                },
+                async setExam(value) {
+                    if (!simulated) return write('/api/self/exam', { value });
+                    simulated.profile.exam = value;
+                    return simulated;
+                },
+                async cycleTopic(topic) {
+                    if (!simulated) return write(`/api/self/topics/${topic}/cycle`);
+                    simulated.statuses[topic - 1] = (simulated.statuses[topic - 1] + 1) % 4;
+                    return simulated;
+                },
             };
 
             shadow.replaceChildren(stylesheet, content.content);
@@ -152,13 +178,13 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, onAdmin, o
             mounted.current = undefined;
             shadow.replaceChildren();
         };
-    }, [personId, canEdit, canEditProfile, attempt]);
+    }, [personId, canEdit, canEditProfile, simulateEdits, attempt]);
 
     return (
         <>
             {(loading || error) && <Screen title="Арена">
                 {error ? <><Empty text={error} /><button class="chip" onClick={() => setAttempt(attempt + 1)}>Повторить</button></> : <Loading />}
-                {onExit && <button class="chip" onClick={onExit}>Выйти из просмотра</button>}
+                {onExit && <button class="chip" onClick={onExit}>Вернуться в рейтинг</button>}
                 {onAdmin && <button class="chip" onClick={onAdmin}>Управление</button>}
             </Screen>}
             <div ref={host} class="study-live" hidden={loading || !!error} />
