@@ -334,8 +334,6 @@
     background: radial-gradient(ellipse at 32% 19%, #494946, #252524 60%, #121211 100%);
     color: var(--ink);
     box-shadow: inset 0 1px #ffffff40, 0 13px 19px -8px #000c;
-}
-[data-design="2"] .topic-carousel [aria-current="true"] .topic-tile {
     width: 82%;
     font-size: clamp(41px, 13vw, 63px);
     font-weight: 650;
@@ -362,7 +360,11 @@
     from { background-position: 100% center; }
     to { background-position: 0% center; }
 }
-[data-design="2"] .topic-carousel [aria-current="true"] .topic-number-label { transform: rotate(9deg); }
+[data-design="2"] .topic-carousel .topic-number-label { transform: rotate(9deg); }
+[data-design="2"] .topic-fast-preview span {
+    width: calc(clamp(88px, 27vw, 118px) * .82);
+    font-size: clamp(41px, 13vw, 63px);
+}
 [data-design="2"] .topic-carousel .topic-choice:focus-visible {
     outline: none;
 }

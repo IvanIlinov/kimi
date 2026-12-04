@@ -347,32 +347,90 @@ export function mountStudyHome(root = document, service = null) {
         carousel.removeAttribute("data-fast");
     }
 
-    // Touch swipes stay native until a hold starts fast navigation.
+    let swipe;
+    let flingFrame;
+
+    function clearTopicSwipe() {
+        swipe = undefined;
+        if (flingFrame !== undefined) {
+            cancelAnimationFrame(flingFrame);
+            flingFrame = undefined;
+        }
+    }
+
+    function recordSwipePoint({ clientX: x, clientY: y }, time) {
+        swipe.points.push({ x, y, time });
+        const cutoff = time - 110;
+        while (swipe.points.length > 1 && swipe.points[0].time < cutoff) swipe.points.shift();
+    }
+
+    function swipeDestination() {
+        if (!swipe || swipe.points.length < 2) return null;
+        const first = swipe.points[0];
+        const last = swipe.points.at(-1);
+        const dx = first.x - last.x;
+        const vertical = last.y - swipe.startY;
+        if (Math.abs(swipe.startX - last.x) < 22 || Math.abs(vertical) >= Math.abs(swipe.startX - last.x)) return null;
+        const speed = Math.abs(dx) / Math.max(16, last.time - first.time);
+        if (speed < 0.55) return null;
+
+        const range = topicStatuses.length - 1;
+        const steps = Math.max(2, Math.round(range * Math.min(1, (speed - 0.50) / 1.20)));
+        const current = topicAtScroll(carousel.scrollLeft);
+        const target = swipe.origin + Math.sign(dx) * steps;
+        return dx > 0 ? Math.min(topicStatuses.length, Math.max(current, target))
+            : Math.max(1, Math.min(current, target));
+    }
+
+    // Keep native tracking during the swipe and extend fast flicks when the finger lifts.
     carousel.addEventListener("touchstart", event => {
+        clearTopicSwipe();
         if (event.touches.length !== 1) {
             endTopicDrag(false);
             return;
         }
-        startTopicDrag(event.touches[0], event.target.closest(".topic-choice"), "touch");
+        const touch = event.touches[0];
+        startTopicDrag(touch, event.target.closest(".topic-choice"), "touch");
+        if (!drag) return;
+        swipe = { origin: topicAtScroll(drag.left), startX: touch.clientX, startY: touch.clientY, points: [] };
+        recordSwipePoint(touch, event.timeStamp);
     }, { passive: true });
 
     carousel.addEventListener("touchmove", event => {
-        if (drag?.kind !== "touch") return;
-        const { clientX, clientY } = event.touches[0];
-        if (drag.fast) {
+        const touch = event.touches[0];
+        if (drag?.kind === "touch" && drag.fast) {
             event.preventDefault();
-            moveTopicDrag(clientX);
-        } else if (Math.hypot(clientX - drag.x, clientY - drag.y) > 8) {
+            moveTopicDrag(touch.clientX);
+            return;
+        }
+        if (swipe) recordSwipePoint(touch, event.timeStamp);
+        if (drag?.kind === "touch" && Math.hypot(touch.clientX - drag.x, touch.clientY - drag.y) > 8) {
             endTopicDrag(false);
         }
     }, { passive: false });
 
     carousel.addEventListener("touchend", event => {
-        if (drag?.kind !== "touch") return;
-        if (drag.fast) event.preventDefault();
-        endTopicDrag();
+        if (drag?.kind === "touch" && drag.fast) {
+            event.preventDefault();
+            clearTopicSwipe();
+            endTopicDrag();
+            return;
+        }
+        if (drag?.kind === "touch") endTopicDrag();
+        if (!swipe) return;
+        recordSwipePoint(event.changedTouches[0], event.timeStamp);
+        const destination = swipeDestination();
+        clearTopicSwipe();
+        if (destination === null) return;
+        if (event.cancelable) event.preventDefault();
+        suppressTopicClick = true;
+        flingFrame = requestAnimationFrame(() => {
+            flingFrame = undefined;
+            centerChoice(destination, reducedMotion.matches ? "instant" : "smooth");
+        });
     }, { passive: false });
     carousel.addEventListener("touchcancel", () => {
+        clearTopicSwipe();
         if (drag?.kind === "touch") endTopicDrag(false);
     });
 
@@ -895,6 +953,7 @@ export function mountStudyHome(root = document, service = null) {
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
         endTopicDrag(false);
+        clearTopicSwipe();
         clearTimeout(settleTimer);
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
@@ -961,6 +1020,7 @@ export function mountStudyHome(root = document, service = null) {
             window.removeEventListener("hashchange", showPage);
             resizeCarousel.disconnect();
             endTopicDrag(false);
+            clearTopicSwipe();
             clearTimeout(settleTimer);
             if (dialog.open) dialog.close();
             exams.closeProblem();

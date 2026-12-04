@@ -118,19 +118,18 @@ progress::-moz-progress-bar {
 .topic-carousel .topic-choice .topic-tile {
     display: grid;
     place-items: center;
-    width: 44%;
+    width: 94%;
     aspect-ratio: 1;
     border-radius: 50%;
     clip-path: none;
     box-shadow: none;
+    font-size: clamp(29px, 9vw, 39px);
     opacity: .75;
 }
-.topic-choice[data-nearby] .topic-tile { width: 68%; opacity: .9; }
+.topic-choice[data-nearby] .topic-tile { opacity: .9; }
 .topic-choice[aria-current="true"] .topic-tile {
-    width: 94%;
     border: 2px solid var(--yellow);
     opacity: 1;
-    font-size: clamp(29px, 9vw, 39px);
 }
 .topic-carousel .topic-choice .topic-tile::before { border-radius: 50%; clip-path: none; }
 .topic-carousel .topic-choice .topic-number-label { position: static; transform: none; }
@@ -462,7 +461,7 @@ dialog p { margin-top: 10px; overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: no-preference) {
     .topic-carousel:not([data-dragging]) .topic-choice .topic-tile {
-        transition: width .14s ease, opacity .14s ease;
+        transition: opacity .14s ease;
     }
     :is(.topic-tile, .study-actions button, .types button, .dock a) { transition: filter .15s ease, transform .15s ease; }
     :is(.topic-tile, .study-actions button, .types button, .dock a):active { transform: translateY(2px); }
