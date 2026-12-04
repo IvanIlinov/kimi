@@ -35,7 +35,7 @@ main {
         radial-gradient(ellipse at 14% 2%, #ffe787 0%, transparent 57%),
         linear-gradient(145deg, #ffd64a, #ffca31 53%, #edaa16);
 }
-.topic-open, .exam-shortcut { display: none; }
+.topic-open, .topic-rail, .exam-shortcut { display: none; }
 #home { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 3.5vw, 21px); }
 h1, h2 { font: 900 clamp(26px, 9vw, 42px)/.91 var(--display); letter-spacing: -.025em; }
 h2 { font-size: clamp(21px, 5.6vw, 26px); }

@@ -66,6 +66,7 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
+    const topicRail = byId("topic-rail");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -228,10 +229,35 @@ export function mountStudyHome(root = document, service = null) {
                 choice.toggleAttribute("data-nearby", Math.abs(topic - number) === 1);
                 choice.tabIndex = topic === number ? 0 : -1;
             }
+            if (markedTopic !== undefined) topicRail.children[markedTopic - 1].removeAttribute("aria-current");
+            topicRail.children[number - 1].setAttribute("aria-current", "true");
             markedTopic = number;
         }
+        revealTopicLink();
         showSelectedTopic();
     }
+
+    function revealTopicLink() {
+        const link = topicRail.children[selectedTopic - 1];
+        const width = topicRail.clientWidth;
+        if (!width) return;
+        const left = link.offsetLeft;
+        const right = left + link.offsetWidth;
+        if (left < topicRail.scrollLeft + 8 || right > topicRail.scrollLeft + width - 8) {
+            topicRail.scrollLeft = left - (width - link.offsetWidth) / 2;
+        }
+    }
+
+    topicRail.addEventListener("wheel", event => {
+        if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+        const max = topicRail.scrollWidth - topicRail.clientWidth;
+        const before = topicRail.scrollLeft;
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? topicRail.clientWidth : 1;
+        const next = Math.max(0, Math.min(max, before + event.deltaY * unit));
+        if (next === before) return;
+        event.preventDefault();
+        topicRail.scrollLeft = next;
+    }, { passive: false });
 
     function measureCarousel() {
         choiceWidth = topicTrack.firstElementChild.getBoundingClientRect().width;
@@ -265,6 +291,12 @@ export function mountStudyHome(root = document, service = null) {
             else centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
         });
         topicTrack.append(choice);
+
+        const link = document.createElement("a");
+        link.href = `#task-${number}`;
+        link.textContent = number;
+        link.setAttribute("aria-label", `Задание ${number}`);
+        topicRail.append(link);
     }
 
     function topicAtScroll(left) {
