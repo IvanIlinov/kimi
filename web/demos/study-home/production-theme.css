@@ -49,6 +49,7 @@
     grid-auto-rows: max-content;
     gap: clamp(8px, 1.65dvh, 15px);
     padding-bottom: 0;
+    overflow: hidden;
     overflow: clip;
 }
 
@@ -592,12 +593,12 @@
 [data-design="2"] .week-activity {
     position: relative;
     display: flex;
-    flex: 1;
+    flex: 1 1 0px;
     flex-direction: column;
     min-height: 0;
 }
 [data-design="2"] .week-activity ol {
-    flex: 1;
+    flex: 1 1 0px;
     min-height: 0;
 }
 .week-day-toolbar {
@@ -703,16 +704,19 @@
 .week-activity ol {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
     gap: 5px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
-.week-activity li { display: grid; min-width: 0; min-height: 0; }
-.week-day {
+/* Keep the plot on a regular grid box. The button is only the hit target. */
+.week-activity li {
+    position: relative;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto auto;
     justify-items: center;
+    align-self: stretch;
     gap: 3px;
     min-width: 0;
     min-height: 0;
@@ -720,22 +724,41 @@
     border: 1px solid transparent;
     border-radius: 9px;
     color: var(--muted);
-    background: transparent;
     font-size: 11px;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
-.week-day:disabled { cursor: default; }
-.week-day strong {
+.week-activity li[data-selected] {
+    border-color: #ffd4004d;
+    background: #ffd4000d;
+    color: var(--yellow);
+}
+.week-activity li > strong {
     color: var(--ink);
     font-size: clamp(11px, 3.2vw, 14px);
     font-weight: 650;
 }
-.week-day[aria-pressed="true"] { border-color: #ffd4004d; background: #ffd4000d; color: var(--yellow); }
-.week-day[aria-pressed="true"] strong { color: var(--yellow); }
-.week-activity li[data-today] .week-day > span:last-child { color: var(--yellow); }
+.week-activity li[data-selected] > strong,
+.week-activity li[data-today] > span:nth-child(3) { color: var(--yellow); }
+.week-day {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+}
+.week-day:disabled { cursor: default; }
+.week-day:focus-visible { outline-offset: -2px; }
 .week-activity-column {
     position: relative;
+    align-self: stretch;
     width: min(60%, 20px);
     min-height: 7px;
     overflow: hidden;

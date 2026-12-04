@@ -785,8 +785,7 @@ export function mountStudyHome(root = document, service = null) {
         const label = document.createElement("span");
         label.textContent = shortName;
         for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
-        day.append(column, value, label);
-        item.append(day);
+        item.append(column, value, label, day);
         day.addEventListener("click", () => {
             selectedWeekDay = index;
             weekDayFeedback.textContent = "";
@@ -814,7 +813,9 @@ export function mountStudyHome(root = document, service = null) {
             item.toggleAttribute("data-negative", count < 0);
             day.setAttribute("aria-label", `${name}, ${description}`);
             day.disabled = !editable || future;
-            if (editable) day.setAttribute("aria-pressed", String(index === selectedWeekDay));
+            const selected = index === selectedWeekDay;
+            item.toggleAttribute("data-selected", editable && selected);
+            if (editable) day.setAttribute("aria-pressed", String(selected));
             else day.removeAttribute("aria-pressed");
             value.textContent = future ? "–" : count < 0 ? `−${Math.abs(count)}` : count;
             const filled = future ? 0 : Math.abs(count) / max * 100;
