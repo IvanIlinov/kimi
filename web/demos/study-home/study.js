@@ -66,8 +66,7 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
-    const previousTopic = byId("topic-previous");
-    const nextTopic = byId("topic-next");
+    const topicWheel = byId("topic-wheel");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -216,8 +215,6 @@ export function mountStudyHome(root = document, service = null) {
 
     function markSelection(number) {
         selectedTopic = number;
-        previousTopic.disabled = number === 1;
-        nextTopic.disabled = number === topicStatuses.length;
         for (const [index, choice] of [...topicTrack.children].entries()) {
             const distance = Math.abs(index + 1 - number);
             if (distance === 0) choice.setAttribute("aria-current", "true");
@@ -238,9 +235,10 @@ export function mountStudyHome(root = document, service = null) {
 
     for (const [index, status] of topicStatuses.entries()) {
         const number = index + 1;
-        const choice = document.createElement("a");
+        const choice = document.createElement("button");
         choice.className = "topic-choice";
-        choice.href = `#task-${number}`;
+        choice.type = "button";
+        choice.setAttribute("aria-haspopup", "dialog");
         const tile = document.createElement("span");
         tile.className = "topic-tile";
         tile.setAttribute("aria-hidden", "true");
@@ -251,19 +249,124 @@ export function mountStudyHome(root = document, service = null) {
         choice.append(tile);
         updateChoice(choice, number, status);
         choice.addEventListener("click", event => {
-            if (number === selectedTopic) return;
-            event.preventDefault();
-            centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+            if (number !== selectedTopic) {
+                centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+            } else if (event.pointerType === "touch" || (!event.pointerType && event.detail && performance.now() - lastTouchTap < 700)) {
+                location.hash = `#task-${number}`;
+            } else {
+                openTopicWheel();
+            }
         });
         topicTrack.append(choice);
     }
 
-    for (const [button, offset] of [[previousTopic, -1], [nextTopic, 1]]) {
-        button.addEventListener("click", () => {
-            markSelection(selectedTopic + offset);
-            centerChoice(selectedTopic);
+    const wheelOptions = topicWheel.querySelector(".topic-wheel-options");
+    const wheelCenter = topicWheel.querySelector(".topic-wheel-center");
+    const wheelButtons = topicStatuses.map((_, index) => {
+        const number = index + 1;
+        const inner = index < 9;
+        const angle = 2 * Math.PI * (inner ? index / 9 : (index - 9) / 18) - Math.PI / 2;
+        const radius = inner ? 25 : 43;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "topic-wheel-option";
+        button.textContent = number;
+        button.setAttribute("aria-label", `Задание ${number}`);
+        button.style.setProperty("--option-x", `${50 + radius * Math.cos(angle)}%`);
+        button.style.setProperty("--option-y", `${50 + radius * Math.sin(angle)}%`);
+        button.addEventListener("click", () => selectWheelTopic(number));
+        wheelOptions.append(button);
+        return button;
+    });
+
+    function openTopicWheel() {
+        wheelCenter.textContent = selectedTopic;
+        for (const [index, button] of wheelButtons.entries()) {
+            const current = index + 1 === selectedTopic;
+            button.toggleAttribute("autofocus", current);
+            if (current) button.setAttribute("aria-current", "true");
+            else button.removeAttribute("aria-current");
+        }
+        topicWheel.showModal();
+    }
+
+    function selectWheelTopic(number) {
+        topicWheel.close();
+        markSelection(number);
+        centerChoice(number);
+        topicTrack.children[number - 1].focus({ preventScroll: true });
+    }
+
+    topicWheel.addEventListener("click", event => {
+        if (!event.target.closest(".topic-wheel-option")) topicWheel.close();
+    });
+
+    let touchOrigin = null;
+    let holdTimer;
+    let lastTouchTap = -Infinity;
+    let pointedButton;
+
+    function clearTopicHold() {
+        clearTimeout(holdTimer);
+        touchOrigin = null;
+        pointedButton?.removeAttribute("data-pointed");
+        pointedButton = undefined;
+    }
+
+    function wheelButtonAt({ clientX, clientY }) {
+        return wheelButtons.find(button => {
+            const rect = button.getBoundingClientRect();
+            const distance = Math.hypot(clientX - rect.x - rect.width / 2, clientY - rect.y - rect.height / 2);
+            return distance <= rect.width / 2;
         });
     }
+
+    function movedFromTouchOrigin(touch) {
+        return Math.hypot(touch.clientX - touchOrigin.clientX, touch.clientY - touchOrigin.clientY) > 10;
+    }
+
+    carousel.addEventListener("touchstart", event => {
+        clearTopicHold();
+        if (event.touches.length !== 1 || !event.target.closest('.topic-choice[aria-current="true"]')) return;
+        touchOrigin = event.touches[0];
+        holdTimer = setTimeout(openTopicWheel, 400);
+    }, { passive: true });
+
+    carousel.addEventListener("touchmove", event => {
+        if (!touchOrigin) return;
+        const touch = event.touches[0];
+        if (!topicWheel.open) {
+            if (movedFromTouchOrigin(touch)) clearTopicHold();
+            return;
+        }
+        event.preventDefault();
+        pointedButton?.removeAttribute("data-pointed");
+        pointedButton = movedFromTouchOrigin(touch) ? wheelButtonAt(touch) : undefined;
+        pointedButton?.setAttribute("data-pointed", "");
+    }, { passive: false });
+
+    carousel.addEventListener("touchend", event => {
+        if (touchOrigin && topicWheel.open) {
+            event.preventDefault();
+            const touch = event.changedTouches[0];
+            if (movedFromTouchOrigin(touch)) {
+                const index = wheelButtons.indexOf(wheelButtonAt(touch));
+                if (index >= 0) selectWheelTopic(index + 1);
+                else topicWheel.close();
+            }
+        } else if (touchOrigin) {
+            lastTouchTap = performance.now();
+        }
+        clearTopicHold();
+    }, { passive: false });
+
+    carousel.addEventListener("touchcancel", () => {
+        if (touchOrigin && topicWheel.open) topicWheel.close();
+        clearTopicHold();
+    });
+    carousel.addEventListener("contextmenu", event => {
+        if (touchOrigin) event.preventDefault();
+    });
 
     carousel.addEventListener("scroll", () => {
         const width = topicTrack.firstElementChild.getBoundingClientRect().width;
@@ -746,6 +849,8 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
+        if (topicWheel.open) topicWheel.close();
+        clearTopicHold();
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
@@ -809,11 +914,14 @@ export function mountStudyHome(root = document, service = null) {
         close() {
             window.removeEventListener("hashchange", showPage);
             resizeCarousel.disconnect();
+            clearTopicHold();
+            if (topicWheel.open) topicWheel.close();
             if (dialog.open) dialog.close();
             exams.closeProblem();
         },
         back() {
-            if (dialog.open) dialog.close();
+            if (topicWheel.open) topicWheel.close();
+            else if (dialog.open) dialog.close();
             else if (byId("exam-problem").open) exams.closeProblem();
             else if (/^#task-/.test(location.hash)) location.hash = "#tasks";
             else if (/^#exam-/.test(location.hash)) location.hash = "#exams";

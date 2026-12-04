@@ -24,10 +24,6 @@
         <section class="topic-picker" aria-label="Выбор задания">
             <div class="topic-visual">
                 <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
-                <div class="topic-navigation" aria-label="Переключение заданий" role="group">
-                    <button type="button" id="topic-previous" aria-label="Предыдущее задание">←</button>
-                    <button type="button" id="topic-next" aria-label="Следующее задание">→</button>
-                </div>
             </div>
             <div class="topic-selection">
                 <h1 id="selected-topic-title"></h1>
@@ -180,6 +176,11 @@
         <a href="#settings" data-section="settings"><span class="dock-icon dock-icon-settings" aria-hidden="true"></span>Настройки</a>
     </nav>
 </main>
+
+<dialog id="topic-wheel" class="topic-wheel" aria-label="Выбрать задание">
+    <span class="topic-wheel-center" aria-hidden="true"></span>
+    <div class="topic-wheel-options"></div>
+</dialog>
 
 <dialog id="problem" aria-labelledby="problem-title">
     <form method="dialog"><button type="submit" class="close" aria-label="Закрыть">×</button></form>
