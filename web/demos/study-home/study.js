@@ -27,11 +27,21 @@ const catalog = {
 
 const statuses = ["Не изучено", "В изучении", "Изучено", "Закреплено"];
 
+export function createDemoSnapshot() {
+    return {
+        statuses: [3, 3, 2, 1, 3, 2, 0, 1, 3, 0, 2, 1, 3, 3, 0, 2, 1, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0],
+        profile: {
+            name: "Мира Волкова", standing: "ontrack", start: "2026-09-01",
+            solved: 183, week: 18, weekGoal: 25, exam: 72, examMax: 100,
+            weekActivity: { days: [4, 2, 6, 6, 0, 0, 0], today: 3, start: Date.UTC(2026, 7, 30, 21) },
+        },
+    };
+}
+
 export function mountStudyHome(root = document, service = null) {
     const all = selector => root.querySelectorAll(selector);
     const byId = id => root.querySelector(`#${id}`);
-    const initialStatuses = [3, 3, 2, 1, 3, 2, 0, 1, 3, 0, 2, 1, 3, 3, 0, 2, 1, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0];
-    const initialProfile = { name: "Мира Волкова", start: "2026-09-01", solved: 183, week: 18, weekGoal: 25, weekActivity: { days: [4, 2, 6, 6, 0, 0, 0], today: 3 }, exam: 72 };
+    const { statuses: initialStatuses, profile: initialProfile } = createDemoSnapshot();
     const settingsKey = "study-home-settings-v1";
     let saved;
     if (!service) {
@@ -775,7 +785,7 @@ export function mountStudyHome(root = document, service = null) {
         const label = document.createElement("span");
         label.textContent = shortName;
         for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
-        day.append(value, column, label);
+        day.append(column, value, label);
         item.append(day);
         day.addEventListener("click", () => {
             selectedWeekDay = index;

@@ -605,7 +605,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 7px;
+    margin-top: 7px;
     color: var(--muted);
     font-size: 12px;
 }
@@ -653,7 +653,8 @@
 }
 .week-day-feedback[data-error] {
     z-index: 1;
-    top: 37px;
+    top: auto;
+    bottom: 37px;
     right: 0;
     width: auto;
     height: auto;
@@ -710,7 +711,7 @@
 .week-activity li { display: grid; min-width: 0; min-height: 0; }
 .week-day {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     justify-items: center;
     gap: 3px;
     min-width: 0;
@@ -813,7 +814,7 @@
     [data-design="2"] .weekly-target { padding-block: 7px; }
     [data-design="2"] .weekly-chart { margin-block: 5px 0; }
     [data-design="2"] .week-activity { margin-top: 2px; }
-    [data-design="2"] .week-day-toolbar { margin-bottom: 3px; }
+    [data-design="2"] .week-day-toolbar { margin-top: 3px; }
     [data-design="2"] .week-day-stepper { min-height: 30px; }
     [data-design="2"] .week-day-stepper button { height: 30px; }
     [data-design="2"] .exam-shortcut { min-height: 50px; padding-block: 4px; }

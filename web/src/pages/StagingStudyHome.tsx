@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { mountStudyHome } from '../../demos/study-home/study.js';
+import { createDemoSnapshot, mountStudyHome } from '../../demos/study-home/study.js';
 import type { StudyService, StudySnapshot } from '../../demos/study-home/study.js';
 import demoHtml from '../../demos/study-home/index.html?raw';
 import demoStyles from '../../demos/study-home/study.css?inline';
@@ -72,8 +72,10 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEd
                 ]));
             if (!active) return;
             const data = person && self ? snapshot(person, self) : null;
-            // Keep the student preview interactive without sending changes to the student's account.
-            const simulated = simulateEdits && data ? structuredClone(data) : null;
+            // Start the preview from the demo counters on every launch.
+            const simulated = simulateEdits ? createDemoSnapshot() : null;
+            if (simulated && data) simulated.profile.name = data.profile.name;
+            const initial = simulated ?? data;
             const stylesheet = document.createElement('style');
             stylesheet.textContent = theme;
             const content = document.createElement('template');
@@ -108,11 +110,11 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEd
             }
 
             const service: StudyService = {
-                profile: data ? { ...data.profile, ...settings } : null,
-                statuses: data?.statuses,
+                profile: initial ? { ...initial.profile, ...settings } : null,
+                statuses: initial?.statuses,
                 canEdit: canEdit || simulated !== null,
                 canEditDays: canEditProfile || simulated !== null,
-                canEditProfile: (canEditProfile || simulated !== null) && settings !== null,
+                canEditProfile: simulated !== null || (canEditProfile && settings !== null),
                 async saveProfile(name, start) {
                     if (simulated) {
                         const profile = { name: normalizeName(name), start };

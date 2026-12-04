@@ -40,6 +40,8 @@ export interface StudyService {
     cycleTopic(topic: number): Promise<StudySnapshot>;
 }
 
+export function createDemoSnapshot(): StudySnapshot;
+
 export function mountStudyHome(root: ShadowRoot, service: StudyService): {
     close(): void;
     back(): boolean;
