@@ -213,8 +213,9 @@ export function mountStudyHome(root = document, service = null) {
 
     let markedTopic;
     let choiceWidth = 0;
+    let automaticRailLeft;
 
-    function markSelection(number) {
+    function markSelection(number, { syncRail = true } = {}) {
         selectedTopic = number;
         if (markedTopic !== number) {
             const neighbors = [number - 1, number, number + 1];
@@ -231,20 +232,32 @@ export function mountStudyHome(root = document, service = null) {
             topicRail.children[number - 1].setAttribute("aria-current", "true");
             markedTopic = number;
         }
-        revealTopicLink();
+        if (syncRail) alignRail();
         showSelectedTopic();
     }
 
-    function revealTopicLink() {
-        const link = topicRail.children[selectedTopic - 1];
-        const width = topicRail.clientWidth;
-        if (!width) return;
-        const left = link.offsetLeft;
-        const right = left + link.offsetWidth;
-        if (left < topicRail.scrollLeft + 8 || right > topicRail.scrollLeft + width - 8) {
-            topicRail.scrollLeft = left - (width - link.offsetWidth) / 2;
-        }
+    function alignRail() {
+        const max = topicRail.scrollWidth - topicRail.clientWidth;
+        if (!max) return;
+        // Match the endpoints of the strip to the first and last tasks.
+        topicRail.scrollLeft = max * (selectedTopic - 1) / (topicStatuses.length - 1);
+        automaticRailLeft = topicRail.scrollLeft;
     }
+
+    topicRail.addEventListener("scroll", () => {
+        if (byId("home").hidden || topicRail.scrollLeft === automaticRailLeft) return;
+        automaticRailLeft = undefined;
+        const max = topicRail.scrollWidth - topicRail.clientWidth;
+        if (!max) return;
+        const position = Math.max(0, Math.min(1, topicRail.scrollLeft / max));
+        const number = 1 + Math.round(position * (topicStatuses.length - 1));
+        if (number === selectedTopic) return;
+
+        endTopicDrag(false);
+        clearTopicSwipe();
+        markSelection(number, { syncRail: false });
+        centerChoice(number);
+    }, { passive: true });
 
     function installHorizontalRail(rail) {
         rail.addEventListener("wheel", event => {
