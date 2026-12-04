@@ -7,7 +7,7 @@ export interface StudyProfile {
     exam: number | null;
     examMax: number;
     weekGoal: number;
-    weekActivity?: { days: number[]; today: number };
+    weekActivity?: { days: number[]; today: number; start?: number };
 }
 
 export interface StudySnapshot {
@@ -34,7 +34,8 @@ export interface StudyService {
     ranking(period: 'global' | 'week'): Promise<RankingEntry[]>;
     player(id: number): Promise<Pick<StudyProfile, 'solved' | 'exam'> & { studied: number }>;
     saveProfile(name: string, start: string): Promise<{ name: string; start: string }>;
-    addTasks(delta: number): Promise<StudySnapshot>;
+    addTasks(delta: number, day?: number): Promise<StudySnapshot>;
+    canEditDays: boolean;
     setExam(value: number): Promise<StudySnapshot>;
     cycleTopic(topic: number): Promise<StudySnapshot>;
 }

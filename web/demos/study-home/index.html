@@ -41,9 +41,16 @@
                 <p class="weekly-target-count"><strong id="weekly-count"></strong><span id="weekly-goal"></span></p>
             </header>
             <div class="weekly-chart" id="weekly-chart" role="progressbar" aria-label="Решено задач за неделю" aria-valuemin="0"></div>
-            <p id="weekly-target-note"></p>
             <div class="week-activity" id="week-activity" hidden>
-                <h3>По дням</h3>
+                <div class="week-day-toolbar" id="week-day-toolbar" hidden>
+                    <span id="week-day-label"></span>
+                    <div class="week-day-stepper" role="group" aria-labelledby="week-day-label">
+                        <button type="button" id="week-day-minus" aria-label="Убрать одну задачу">−</button>
+                        <output id="week-day-count" aria-label="Решено задач"></output>
+                        <button type="button" id="week-day-plus" aria-label="Добавить одну задачу">+</button>
+                    </div>
+                </div>
+                <p id="week-day-feedback" class="week-day-feedback" role="status"></p>
                 <ol id="week-activity-days" aria-label="Решено задач по дням, время Москвы"></ol>
             </div>
         </section>
@@ -52,7 +59,6 @@
             <span class="heading-art exam-shortcut-art" data-art="papers" aria-hidden="true"><span></span></span>
             <span class="exam-shortcut-copy">
                 <strong>Пробники</strong>
-                <span>Задания в формате экзамена</span>
             </span>
             <span class="exam-shortcut-arrow" aria-hidden="true">→</span>
         </a>
@@ -70,22 +76,16 @@
             </button>
             <p id="topic-status-feedback" role="status"></p>
         </header>
-        <div class="study-actions" role="group" aria-label="Разделы задания">
-            <button type="button" data-material="cheat" aria-pressed="false" aria-controls="material">
-                <span aria-hidden="true">≡</span>Шпаргалка
+        <div class="study-actions" role="group" aria-label="Материалы задания">
+            <button type="button" data-material="lesson" aria-haspopup="dialog">
+                <span class="heading-art" data-art="chart" aria-hidden="true"><span></span></span>Обучение
             </button>
-            <button type="button" data-material="lesson" aria-pressed="false" aria-controls="material">
-                <span aria-hidden="true">▷</span>Обучение
-            </button>
-            <button type="button" data-material="practice" aria-pressed="true" aria-controls="practice">
-                <span aria-hidden="true">✓</span>Практика
+            <button type="button" data-material="cheat" aria-haspopup="dialog">
+                <span class="heading-art" data-art="papers" aria-hidden="true"><span></span></span>Шпаргалка
             </button>
         </div>
-        <section class="panel material" id="material" aria-labelledby="material-title" hidden>
-            <h2 id="material-title"></h2>
-            <div id="material-content"></div>
-        </section>
-        <section class="panel task-panel" id="practice">
+        <section class="task-panel" id="practice" aria-labelledby="practice-title">
+            <h2 id="practice-title">Практика</h2>
             <div id="types" class="types" role="group" aria-label="Типажи заданий"></div>
             <div id="task-list" class="task-list"></div>
         </section>
@@ -179,6 +179,12 @@
         <a href="#settings" data-section="settings"><span class="dock-icon dock-icon-settings" aria-hidden="true"></span>Настройки</a>
     </nav>
 </main>
+
+<dialog class="material" id="material" aria-labelledby="material-title">
+    <form method="dialog"><button type="submit" class="close" aria-label="Закрыть">×</button></form>
+    <h2 id="material-title"></h2>
+    <div id="material-content"></div>
+</dialog>
 
 <dialog id="problem" aria-labelledby="problem-title">
     <form method="dialog"><button type="submit" class="close" aria-label="Закрыть">×</button></form>

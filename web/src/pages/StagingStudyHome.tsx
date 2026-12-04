@@ -111,6 +111,7 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEd
                 profile: data ? { ...data.profile, ...settings } : null,
                 statuses: data?.statuses,
                 canEdit: canEdit || simulated !== null,
+                canEditDays: canEditProfile || simulated !== null,
                 canEditProfile: (canEditProfile || simulated !== null) && settings !== null,
                 async saveProfile(name, start) {
                     if (simulated) {
@@ -137,14 +138,18 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEd
                     const result = await api<Profile>(`/api/profile/${id}`);
                     return { studied: result.totals.topics, solved: result.totals.tasks, exam: result.totals.exam };
                 },
-                async addTasks(amount) {
-                    if (!simulated) return write('/api/self/tasks', { amount });
+                async addTasks(amount, day) {
+                    if (!simulated) return write('/api/self/tasks', { amount, day });
                     const { profile } = simulated;
+                    const activity = profile.weekActivity;
+                    const index = day === undefined ? activity?.today : (day - (activity?.start ?? 0)) / 86_400_000;
+                    if (day !== undefined && amount < 0 && (!activity || index === undefined || activity.days[index] <= 0)) {
+                        throw new Error('За этот день нет задач для вычитания');
+                    }
                     if (profile.solved + amount < 0) throw new Error('Всего задач не может стать меньше нуля');
                     profile.solved += amount;
                     profile.week += amount;
-                    const activity = profile.weekActivity;
-                    if (activity) activity.days[activity.today] += amount;
+                    if (activity && index !== undefined) activity.days[index] += amount;
                     return simulated;
                 },
                 async setExam(value) {

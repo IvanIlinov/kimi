@@ -71,5 +71,33 @@ test('дневной график группирует подтверждённ�
     assert.deepEqual(weekTaskActivity(id, Date.parse('2026-06-10T10:00:00Z')), {
         days: [4, 5, 2, 0, 0, 0, 0],
         today: 2,
+        start: Date.parse('2026-06-07T21:00:00Z'),
     });
+});
+
+test('дневная поправка меняет выбранный день и защищает границы недели', t => {
+    const now = Date.parse('2026-06-10T10:00:00Z');
+    const monday = Date.parse('2026-06-07T21:00:00Z');
+    const day = 86_400_000;
+    t.mock.method(Date, 'now', () => now);
+    const id = addUser(700021, 'Дневной журнал');
+    const student: Viewer = { role: 'student', tgId: 700021, firstName: 'Ученик', personId: id };
+    const router = new Router();
+    registerSelf(router);
+    const match = router.match('POST', '/api/self/tasks');
+    assert.ok(match);
+    const call = (amount: number, date: number, viewer = student) => match.handler({
+        viewer, body: { amount, day: date }, params: match.params, query: new URLSearchParams(),
+    }) as { tasksTotal: number; tasksWeek: number; weekActivity: { days: number[] } };
+
+    const added = call(1, monday);
+    assert.deepEqual(added.weekActivity.days, [1, 0, 0, 0, 0, 0, 0]);
+    assert.equal(added.tasksTotal, 1);
+    assert.equal(added.tasksWeek, 1);
+    assert.throws(() => call(-1, monday + day), { status: 400 });
+    assert.throws(() => call(1, monday + 3 * day), { status: 400 });
+    assert.throws(() => call(1, monday - day), { status: 400 });
+    assert.throws(() => call(1, monday + 1), { status: 400 });
+    assert.throws(() => call(1, monday, { ...student, correctionActorTgId: 900001 }), { status: 403 });
+    assert.deepEqual(call(-1, monday).weekActivity.days, [0, 0, 0, 0, 0, 0, 0]);
 });

@@ -14,6 +14,7 @@ export function addTasks(
     amount: number,
     source: 'bot' | 'group' | 'admin' = 'bot',
     actorTgId: number | null = null,
+    at = Date.now(),
 ): number {
     if (!Number.isInteger(amount) || amount === 0) {
         throw new Error('Число задач должно быть целым и не равным нулю');
@@ -27,7 +28,7 @@ export function addTasks(
         throw new Error('Всего задач не может стать меньше нуля');
     }
 
-    insertLog.run(userId, amount, Date.now(), source, actorTgId);
+    insertLog.run(userId, amount, at, source, actorTgId);
     return total + amount;
 }
 

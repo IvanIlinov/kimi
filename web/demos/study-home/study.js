@@ -46,6 +46,10 @@ export function mountStudyHome(root = document, service = null) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(saved?.profile?.start) && Number.isFinite(Date.parse(saved.profile.start))) {
         profile.start = saved.profile.start;
     }
+    const savedDays = saved?.profile?.weekActivity?.days;
+    if (!service && Array.isArray(savedDays) && savedDays.length === 7 && savedDays.every(Number.isSafeInteger)) {
+        profile.weekActivity = { ...profile.weekActivity, days: savedDays };
+    }
     for (const [key, max] of Object.entries({ solved: 999999, week: 999999, exam: 100 })) {
         const value = saved?.profile?.[key];
         if (Number.isInteger(value) && value >= 0 && value <= max) profile[key] = value;
@@ -73,20 +77,14 @@ export function mountStudyHome(root = document, service = null) {
     let activeNumber = null;
     let activeType = "Все";
     let selectedTopic = 11;
-    const selectedMaterial = new Map();
+    const materialDialog = byId("material");
     const materialButtons = all("[data-material]");
 
     function showMaterial(kind) {
-        if (activeNumber !== null) selectedMaterial.set(activeNumber, kind);
-        const panel = byId("material");
-        panel.hidden = kind === "practice";
-        byId("practice").hidden = !panel.hidden;
-        for (const button of materialButtons) {
-            button.setAttribute("aria-pressed", String(button.dataset.material === kind));
-        }
-        if (panel.hidden) return;
-
         const entry = catalog[activeNumber];
+        if (!entry || materialDialog.open) return;
+        materialDialog.showModal();
+
         byId("material-title").textContent = kind === "cheat" ? "Шпаргалка" : "Обучение";
         const content = byId("material-content");
         content.replaceChildren();
@@ -248,51 +246,55 @@ export function mountStudyHome(root = document, service = null) {
         }
     }
 
-    topicRail.addEventListener("wheel", event => {
-        if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-        const max = topicRail.scrollWidth - topicRail.clientWidth;
-        const before = topicRail.scrollLeft;
-        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? topicRail.clientWidth : 1;
-        const next = Math.max(0, Math.min(max, before + event.deltaY * unit));
-        if (next === before) return;
-        event.preventDefault();
-        topicRail.scrollLeft = next;
-    }, { passive: false });
+    function installHorizontalRail(rail) {
+        rail.addEventListener("wheel", event => {
+            if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+            const max = rail.scrollWidth - rail.clientWidth;
+            const before = rail.scrollLeft;
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rail.clientWidth : 1;
+            const next = Math.max(0, Math.min(max, before + event.deltaY * unit));
+            if (next === before) return;
+            event.preventDefault();
+            rail.scrollLeft = next;
+        }, { passive: false });
 
-    let railDrag;
-    let suppressRailClick = false;
+        let railDrag;
+        let suppressRailClick = false;
 
-    topicRail.addEventListener("pointerdown", event => {
-        suppressRailClick = false;
-        if (event.pointerType !== "mouse" || event.button !== 0) return;
-        railDrag = { id: event.pointerId, x: event.clientX, left: topicRail.scrollLeft };
-        (event.target.closest("a") ?? topicRail).setPointerCapture(event.pointerId);
-    });
-
-    topicRail.addEventListener("pointermove", event => {
-        if (railDrag?.id !== event.pointerId) return;
-        const distance = event.clientX - railDrag.x;
-        if (!suppressRailClick && Math.abs(distance) < 6) return;
-        if (!suppressRailClick) {
-            suppressRailClick = true;
-            topicRail.setAttribute("data-dragging", "");
-        }
-        topicRail.scrollLeft = railDrag.left - distance;
-    });
-
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-        topicRail.addEventListener(type, event => {
-            if (railDrag?.id !== event.pointerId) return;
-            railDrag = undefined;
-            topicRail.removeAttribute("data-dragging");
+        rail.addEventListener("pointerdown", event => {
+            suppressRailClick = false;
+            if (event.pointerType !== "mouse" || event.button !== 0) return;
+            railDrag = { id: event.pointerId, x: event.clientX, left: rail.scrollLeft };
+            (event.target.closest("a, button") ?? rail).setPointerCapture(event.pointerId);
         });
+
+        rail.addEventListener("pointermove", event => {
+            if (railDrag?.id !== event.pointerId) return;
+            const distance = event.clientX - railDrag.x;
+            if (!suppressRailClick && Math.abs(distance) < 6) return;
+            if (!suppressRailClick) {
+                suppressRailClick = true;
+                rail.setAttribute("data-dragging", "");
+            }
+            rail.scrollLeft = railDrag.left - distance;
+        });
+
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+            rail.addEventListener(type, event => {
+                if (railDrag?.id !== event.pointerId) return;
+                railDrag = undefined;
+                rail.removeAttribute("data-dragging");
+            });
+        }
+
+        rail.addEventListener("click", event => {
+            if (suppressRailClick && event.detail && event.pointerType !== "touch") event.preventDefault();
+            suppressRailClick = false;
+        });
+        rail.addEventListener("dragstart", event => event.preventDefault());
     }
 
-    topicRail.addEventListener("click", event => {
-        if (suppressRailClick && event.detail && event.pointerType !== "touch") event.preventDefault();
-        suppressRailClick = false;
-    });
-    topicRail.addEventListener("dragstart", event => event.preventDefault());
+    installHorizontalRail(topicRail);
 
     function measureCarousel() {
         choiceWidth = topicTrack.firstElementChild.getBoundingClientRect().width;
@@ -734,31 +736,80 @@ export function mountStudyHome(root = document, service = null) {
         ["Пт", "Пятница"], ["Сб", "Суббота"], ["Вс", "Воскресенье"],
     ];
 
-    function updateWeekActivity(activity) {
-        const container = byId("week-activity");
-        container.hidden = !activity;
-        if (!activity) return;
-        const max = Math.max(1, ...activity.days.map(Math.abs));
-        const days = weekdays.map(([shortName, name], i) => {
-            const count = activity.days[i] ?? 0;
-            const future = i > activity.today;
-            const item = document.createElement("li");
-            item.toggleAttribute("data-today", i === activity.today);
-            item.toggleAttribute("data-negative", count < 0);
-            const description = future ? "предстоит" : count < 0 ? `корректировка минус ${Math.abs(count)}` : taskCount(count);
-            item.setAttribute("aria-label", `${name}, ${description}`);
-            const label = document.createElement("span");
-            label.textContent = shortName;
-            const value = document.createElement("strong");
-            value.textContent = future ? "–" : count < 0 ? `−${Math.abs(count)}` : count;
-            const column = document.createElement("span");
-            column.className = "week-activity-column";
-            column.style.setProperty("--day-fill", `${future ? 0 : Math.abs(count) / max * 100}%`);
-            for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
-            item.append(value, column, label);
-            return item;
+    const weekDayToolbar = byId("week-day-toolbar");
+    const weekDayMinus = byId("week-day-minus");
+    const weekDayPlus = byId("week-day-plus");
+    const weekDayFeedback = byId("week-day-feedback");
+    const dayMs = 86_400_000;
+    let selectedWeekDay;
+    let displayedWeek;
+
+    const dayViews = weekdays.map(([shortName, name], index) => {
+        const item = document.createElement("li");
+        const day = document.createElement("button");
+        day.type = "button";
+        day.className = "week-day";
+        const value = document.createElement("strong");
+        const column = document.createElement("span");
+        column.className = "week-activity-column";
+        const label = document.createElement("span");
+        label.textContent = shortName;
+        for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
+        day.append(value, column, label);
+        item.append(day);
+        day.addEventListener("click", () => {
+            selectedWeekDay = index;
+            weekDayFeedback.textContent = "";
+            weekDayFeedback.removeAttribute("data-error");
+            updateWeekActivity(profile.weekActivity);
         });
-        byId("week-activity-days").replaceChildren(...days);
+        return { item, day, value, column, name };
+    });
+    byId("week-activity-days").replaceChildren(...dayViews.map(({ item }) => item));
+
+    function updateWeekActivity(activity) {
+        byId("week-activity").hidden = !activity;
+        if (!activity) return;
+        const editable = !service || (service.canEditDays && Number.isFinite(activity.start));
+        if (selectedWeekDay === undefined || displayedWeek !== activity.start || selectedWeekDay > activity.today) {
+            selectedWeekDay = activity.today;
+        }
+        displayedWeek = activity.start;
+        const max = Math.max(1, ...activity.days.map(Math.abs));
+        for (const [index, { item, day, value, column, name }] of dayViews.entries()) {
+            const count = activity.days[index] ?? 0;
+            const future = index > activity.today;
+            const description = future ? "предстоит" : count < 0 ? `корректировка минус ${Math.abs(count)}` : taskCount(count);
+            item.toggleAttribute("data-today", index === activity.today);
+            item.toggleAttribute("data-negative", count < 0);
+            day.setAttribute("aria-label", `${name}, ${description}`);
+            day.disabled = !editable || future;
+            if (editable) day.setAttribute("aria-pressed", String(index === selectedWeekDay));
+            else day.removeAttribute("aria-pressed");
+            value.textContent = future ? "–" : count < 0 ? `−${Math.abs(count)}` : count;
+            column.style.setProperty("--day-fill", `${future ? 0 : Math.abs(count) / max * 100}%`);
+        }
+        const count = activity.days[selectedWeekDay] ?? 0;
+        weekDayToolbar.hidden = !editable;
+        byId("week-day-label").textContent = weekdays[selectedWeekDay][1];
+        byId("week-day-count").textContent = count < 0 ? `−${Math.abs(count)}` : count;
+        weekDayMinus.disabled = pendingWrite || count <= 0;
+        weekDayPlus.disabled = pendingWrite;
+    }
+
+    for (const [button, delta] of [[weekDayMinus, -1], [weekDayPlus, 1]]) {
+        button.addEventListener("click", () => {
+            const activity = profile.weekActivity;
+            if (!activity || pendingWrite) return;
+            if (service) {
+                void writeProgress("week-day-feedback", () => service.addTasks(delta, activity.start + selectedWeekDay * dayMs));
+                return;
+            }
+            activity.days[selectedWeekDay] += delta;
+            profile.week += delta;
+            profile.solved += delta;
+            applySettings("week-day-feedback");
+        });
     }
 
     function updateProfile() {
@@ -769,7 +820,6 @@ export function mountStudyHome(root = document, service = null) {
         weeklyTarget.hidden = !showWeeklyTarget || !goal;
         if (goal) {
             const done = Math.max(profile.week, 0);
-            const remaining = Math.max(goal - done, 0);
             const chart = byId("weekly-chart");
             chart.style.setProperty("--weekly-fill", `${Math.min(done / goal, 1) * 100}%`);
             chart.setAttribute("aria-valuemax", goal);
@@ -777,7 +827,6 @@ export function mountStudyHome(root = document, service = null) {
             chart.setAttribute("aria-valuetext", `${done} из ${goal}`);
             byId("weekly-count").textContent = done;
             byId("weekly-goal").textContent = ` / ${goal}`;
-            byId("weekly-target-note").textContent = remaining ? `До цели ещё ${taskCount(remaining)}` : "Цель выполнена";
         }
         updateWeekActivity(profile.weekActivity);
         showSelectedTopic();
@@ -802,6 +851,10 @@ export function mountStudyHome(root = document, service = null) {
         pendingWrite = true;
         topicStatusControl.disabled = true;
         byId(feedback).textContent = "Сохраняем…";
+        if (feedback === "week-day-feedback") {
+            weekDayFeedback.removeAttribute("data-error");
+            weekDayMinus.disabled = weekDayPlus.disabled = true;
+        }
         try {
             const result = await action();
             const { name, ...progress } = result.profile;
@@ -817,8 +870,10 @@ export function mountStudyHome(root = document, service = null) {
             byId(feedback).textContent = "Сохранено.";
         } catch (error) {
             byId(feedback).textContent = error.message;
+            if (feedback === "week-day-feedback") weekDayFeedback.setAttribute("data-error", "");
         } finally {
             pendingWrite = false;
+            if (feedback === "week-day-feedback") updateWeekActivity(profile.weekActivity);
             topicStatusControl.disabled = !canEdit;
         }
     }
@@ -1016,6 +1071,8 @@ export function mountStudyHome(root = document, service = null) {
         dialog.showModal();
     }
 
+    installHorizontalRail(byId("types"));
+
     function renderTasks(tasks) {
         const options = ["Все", ...new Set(tasks.map(task => task.type))];
         const types = byId("types");
@@ -1061,6 +1118,7 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
+        if (materialDialog.open) materialDialog.close();
         endTopicDrag(false);
         clearTopicSwipe();
         clearTimeout(settleTimer);
@@ -1082,8 +1140,7 @@ export function mountStudyHome(root = document, service = null) {
         if (showTopic) {
             const entry = catalog[number];
             markSelection(number);
-            showMaterial(selectedMaterial.get(number) ?? "practice");
-            for (const button of materialButtons) button.disabled = !entry && button.dataset.material !== "practice";
+            for (const button of materialButtons) button.disabled = !entry;
             topicStatusControl.hidden = !hasProfile;
             topicStatusControl.disabled = !canEdit;
             topicStatusControl.querySelector(".topic-status-edit").hidden = !canEdit;
@@ -1132,10 +1189,12 @@ export function mountStudyHome(root = document, service = null) {
             clearTopicSwipe();
             clearTimeout(settleTimer);
             if (dialog.open) dialog.close();
+            if (materialDialog.open) materialDialog.close();
             exams.closeProblem();
         },
         back() {
             if (dialog.open) dialog.close();
+            else if (materialDialog.open) materialDialog.close();
             else if (byId("exam-problem").open) exams.closeProblem();
             else if (/^#task-/.test(location.hash)) location.hash = "#tasks";
             else if (/^#exam-/.test(location.hash)) location.hash = "#exams";

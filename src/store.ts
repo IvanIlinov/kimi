@@ -196,7 +196,7 @@ export function weekTaskActivity(userId: number, now = Date.now()) {
     `).all(start, dayMs, userId, start, now, MAX_TASKS_PER_ENTRY) as unknown as { day: number; total: number }[];
     const days = Array<number>(7).fill(0);
     for (const { day, total } of rows) days[day] = total;
-    return { days, today };
+    return { days, today, start };
 }
 
 export interface JournalEntry {

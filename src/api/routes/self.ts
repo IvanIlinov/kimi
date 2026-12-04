@@ -2,7 +2,7 @@ import { renameUser } from '../../admin.ts';
 import { STAGING_PREVIEW_ENABLED } from '../../config.ts';
 import { recapPeriods } from '../../recap-periods.ts';
 import { db } from '../../db.ts';
-import { weekStartMs } from '../../store.ts';
+import { weekStartMs, weekTaskActivity } from '../../store.ts';
 import { selfDto } from '../dto.ts';
 import { loadRanked } from '../context.ts';
 import type { Viewer } from '../context.ts';
@@ -122,8 +122,30 @@ export function registerSelf(router: Router): void {
 
     router.post('/api/self/tasks', ({ viewer, body }) => {
         const r = me(viewer);
-        guard(() => addTasks(r.person.id, Number(asObject(body).amount),
-            viewer.correctionActorTgId === undefined ? 'bot' : 'admin', viewer.correctionActorTgId ?? viewer.tgId));
+        const { amount, day } = asObject(body);
+        if (day === undefined) {
+            guard(() => addTasks(r.person.id, Number(amount),
+                viewer.correctionActorTgId === undefined ? 'bot' : 'admin', viewer.correctionActorTgId ?? viewer.tgId));
+        } else {
+            if (viewer.role !== 'student' || viewer.correctionActorTgId !== undefined) {
+                throw new HttpError(403, 'Доступно только владельцу профиля');
+            }
+            if (typeof day !== 'number' || !Number.isSafeInteger(day) || (amount !== 1 && amount !== -1)) {
+                throw new HttpError(400, 'Укажите дату и изменение на одну задачу');
+            }
+            const now = Date.now();
+            const dayMs = 86_400_000;
+            const start = weekStartMs(now);
+            const index = (day - start) / dayMs;
+            if (!Number.isInteger(index) || index < 0 || day > now) {
+                throw new HttpError(400, 'Доступны прошедшие дни текущей недели');
+            }
+            if (amount < 0 && weekTaskActivity(r.person.id, now).days[index] <= 0) {
+                throw new HttpError(400, 'За этот день нет задач для вычитания');
+            }
+            const at = now - day < dayMs ? now : day + dayMs / 2;
+            guard(() => addTasks(r.person.id, amount, 'bot', viewer.tgId, at));
+        }
         void syncTag(r.person.id);
         return selfDto(me(viewer));
     });
