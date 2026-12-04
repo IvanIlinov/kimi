@@ -448,27 +448,7 @@ export function mountStudyHome(root = document, service = null) {
         byId("week-activity-days").replaceChildren(...days);
     }
 
-    function updateCat() {
-        const cat = byId("study-cat");
-        cat.hidden = !sharedProfile || !hasProfile;
-        if (cat.hidden) return;
-        const goal = profile.weekGoal ?? 0;
-        const completedDays = profile.weekActivity?.today ?? 0;
-        const deficit = Math.max(0, Math.ceil(goal * completedDays / 7) - Math.max(0, profile.week));
-        const mood = goal > 0 && deficit >= Math.ceil(goal * .4) && profile.standing === "behind" ? "sad"
-            : goal > 0 && deficit >= Math.ceil(goal * .2) ? "thin"
-            : deficit > 0 || profile.standing === "behind" ? "quiet" : "bright";
-        cat.dataset.mood = mood;
-        cat.setAttribute("aria-label", {
-            bright: "Бодрый кот",
-            quiet: "Кот больше отдыхает",
-            thin: "Худой кот сидит на месте",
-            sad: "Кот неподвижно смотрит вперёд",
-        }[mood]);
-    }
-
     function updateProfile() {
-        updateCat();
         if (!hasProfile) return;
         byId("profile-name").textContent = profile.name;
         const covered = topicStatuses.filter(status => status >= 2).length;

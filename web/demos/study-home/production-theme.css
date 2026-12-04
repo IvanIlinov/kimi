@@ -1,5 +1,3 @@
-@import url("./study-cat.css");
-
 :root[data-design="2"] {
     color-scheme: dark;
     --ink: #f8f7ef;
@@ -359,6 +357,27 @@
     font-weight: 650;
     transform: rotate(-9deg);
 }
+[data-design="2"] .topic-carousel [aria-current="true"] .topic-tile::before {
+    position: absolute;
+    inset: 3px;
+    pointer-events: none;
+    border-radius: 27%;
+    border: 1px solid transparent;
+    border-top-color: #ffe09180;
+    border-inline-start-color: #ffe0912b;
+    background: linear-gradient(118deg, transparent 39%, #fff8cc28 50%, transparent 61%)
+        125% center / 240% 100% no-repeat;
+    content: "";
+}
+@media (prefers-reduced-motion: no-preference) {
+    [data-design="2"] .topic-carousel [aria-current="true"] .topic-tile::before {
+        animation: topic-glint 460ms ease-out both;
+    }
+}
+@keyframes topic-glint {
+    from { background-position: 100% center; }
+    to { background-position: 0% center; }
+}
 [data-design="2"] .topic-carousel [aria-current="true"] .topic-number-label { transform: rotate(9deg); }
 [data-design="2"] .topic-carousel .topic-choice:focus-visible .topic-tile {
     outline: 2px solid var(--ink);
@@ -536,7 +555,6 @@
 @media (max-height: 640px) {
     [data-design="2"] #home { gap: 10px; }
     [data-design="2"] .topic-picker { min-height: 184px; }
-    [data-design="2"] .weekly-target + .study-cat { margin-top: 18px; }
     [data-design="2"] .topic-carousel { padding-block: 9px; }
     [data-design="2"] .profile-study { margin-top: 7px; }
     [data-design="2"] .weekly-target { padding-top: 11px; }
