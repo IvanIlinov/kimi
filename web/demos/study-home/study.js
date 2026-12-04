@@ -282,7 +282,7 @@ export function mountStudyHome(root = document, service = null) {
 
     function syncTopicSelection() {
         clearTimeout(settleTimer);
-        if (!choiceWidth || drag?.fast || drag?.scrolling || byId("home").hidden) return;
+        if (!choiceWidth || drag?.fast || drag?.scrolling || flingFrame !== undefined || byId("home").hidden) return;
         const number = topicAtScroll(carousel.scrollLeft);
         if (number !== selectedTopic) markSelection(number);
     }
@@ -355,36 +355,69 @@ export function mountStudyHome(root = document, service = null) {
         if (flingFrame !== undefined) {
             cancelAnimationFrame(flingFrame);
             flingFrame = undefined;
+            carousel.removeAttribute("data-flinging");
         }
     }
 
     function recordSwipePoint({ clientX: x, clientY: y }, time) {
         swipe.points.push({ x, y, time });
-        const cutoff = time - 110;
-        while (swipe.points.length > 1 && swipe.points[0].time < cutoff) swipe.points.shift();
+        const cutoff = time - 100;
+        while (swipe.points.length > 2 && swipe.points[1].time < cutoff) swipe.points.shift();
     }
 
     function swipeDestination() {
-        if (!swipe || swipe.points.length < 2) return null;
-        const first = swipe.points[0];
-        const last = swipe.points.at(-1);
-        const dx = first.x - last.x;
-        const vertical = last.y - swipe.startY;
-        if (Math.abs(swipe.startX - last.x) < 22 || Math.abs(vertical) >= Math.abs(swipe.startX - last.x)) return null;
-        const speed = Math.abs(dx) / Math.max(16, last.time - first.time);
-        if (speed < 0.55) return null;
+        const points = swipe.points;
+        const last = points.at(-1);
+        const horizontal = swipe.startX - last.x;
+        const vertical = swipe.startY - last.y;
+        if (Math.abs(horizontal) < 14 || Math.abs(vertical) >= Math.abs(horizontal)) return null;
 
-        const range = topicStatuses.length - 1;
-        const steps = Math.max(2, Math.round(range * Math.min(1, (speed - 0.50) / 1.20)));
-        const current = topicAtScroll(carousel.scrollLeft);
-        const target = swipe.origin + Math.sign(dx) * steps;
-        return dx > 0 ? Math.min(topicStatuses.length, Math.max(current, target))
-            : Math.max(1, Math.min(current, target));
+        const first = points[0];
+        const second = points[1];
+        const since = Math.max(first.time, last.time - 100);
+        const fraction = Math.min(1, (since - first.time) / Math.max(1, second.time - first.time));
+        const recentX = first.x + (second.x - first.x) * fraction;
+        const velocity = (recentX - last.x) / Math.max(16, last.time - since);
+        // A faster release travels farther under deceleration. Snap only the final position.
+        const coast = Math.sign(velocity) * velocity ** 2 * choiceWidth * 10.5;
+        return topicAtScroll(carousel.scrollLeft + coast);
     }
 
-    // Keep native tracking during the swipe and extend fast flicks when the finger lifts.
+    function coastToTopic(number) {
+        const start = carousel.scrollLeft;
+        const target = (number - 1) * choiceWidth;
+        const distance = target - start;
+        if (reducedMotion.matches || Math.abs(distance) < 1) {
+            markSelection(number);
+            centerChoice(number);
+            return;
+        }
+
+        carousel.setAttribute("data-flinging", "");
+        carousel.scrollLeft = start;
+        const duration = Math.min(650, 155 + 95 * Math.sqrt(Math.abs(distance) / choiceWidth));
+        const startedAt = performance.now();
+
+        function animate(now) {
+            const progress = Math.min(1, (now - startedAt) / duration);
+            carousel.scrollLeft = start + distance * (1 - (1 - progress) ** 3);
+            if (progress < 1) {
+                flingFrame = requestAnimationFrame(animate);
+                return;
+            }
+            flingFrame = undefined;
+            carousel.removeAttribute("data-flinging");
+            markSelection(number);
+            centerChoice(number);
+        }
+        flingFrame = requestAnimationFrame(animate);
+    }
+
+    // The browser tracks the finger. A single decelerating motion takes over on release.
     carousel.addEventListener("touchstart", event => {
+        const interruptedCoast = flingFrame !== undefined;
         clearTopicSwipe();
+        if (interruptedCoast) syncTopicSelection();
         if (event.touches.length !== 1) {
             endTopicDrag(false);
             return;
@@ -392,7 +425,7 @@ export function mountStudyHome(root = document, service = null) {
         const touch = event.touches[0];
         startTopicDrag(touch, event.target.closest(".topic-choice"), "touch");
         if (!drag) return;
-        swipe = { origin: topicAtScroll(drag.left), startX: touch.clientX, startY: touch.clientY, points: [] };
+        swipe = { startX: touch.clientX, startY: touch.clientY, points: [] };
         recordSwipePoint(touch, event.timeStamp);
     }, { passive: true });
 
@@ -424,10 +457,7 @@ export function mountStudyHome(root = document, service = null) {
         if (destination === null) return;
         if (event.cancelable) event.preventDefault();
         suppressTopicClick = true;
-        flingFrame = requestAnimationFrame(() => {
-            flingFrame = undefined;
-            centerChoice(destination, reducedMotion.matches ? "instant" : "smooth");
-        });
+        coastToTopic(destination);
     }, { passive: false });
     carousel.addEventListener("touchcancel", () => {
         clearTopicSwipe();
@@ -436,6 +466,7 @@ export function mountStudyHome(root = document, service = null) {
 
     carousel.addEventListener("pointerdown", event => {
         if (event.pointerType === "touch" || !event.isPrimary || event.button !== 0) return;
+        clearTopicSwipe();
         const choice = event.target.closest(".topic-choice");
         startTopicDrag(event, choice, event.pointerId);
         if (drag) (choice ?? carousel).setPointerCapture(event.pointerId);
@@ -481,6 +512,7 @@ export function mountStudyHome(root = document, service = null) {
         const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
         if (!offset && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
+        clearTopicSwipe();
         const number = event.key === "Home" ? 1 : event.key === "End" ? topicStatuses.length
             : Math.max(1, Math.min(topicStatuses.length, selectedTopic + offset));
         markSelection(number);
@@ -490,7 +522,7 @@ export function mountStudyHome(root = document, service = null) {
 
     const resizeCarousel = new ResizeObserver(() => {
         measureCarousel();
-        if (choiceWidth && !drag?.scrolling) centerChoice(selectedTopic);
+        if (choiceWidth && !drag?.scrolling && flingFrame === undefined) centerChoice(selectedTopic);
     });
     resizeCarousel.observe(carousel);
 

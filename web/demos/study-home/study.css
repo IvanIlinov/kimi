@@ -77,7 +77,8 @@ progress::-moz-progress-bar {
     height: 1px;
 }
 .topic-carousel::-webkit-scrollbar { display: none; }
-.topic-carousel[data-dragging] { scroll-snap-type: none; }
+.topic-carousel:is([data-dragging], [data-flinging]) { scroll-snap-type: none; }
+.topic-carousel[data-flinging] { overflow-x: hidden; }
 .topic-fast-preview { display: none; }
 .topic-visual { position: relative; }
 .topic-carousel[data-fast] .topic-track { opacity: 0; }
