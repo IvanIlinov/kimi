@@ -37,7 +37,7 @@
 
         <section class="panel weekly-target" id="weekly-target" aria-labelledby="weekly-target-title" hidden>
             <header class="weekly-target-heading">
-                <h2 id="weekly-target-title">Цель недели</h2>
+                <h2 id="weekly-target-title"><span class="heading-art" data-art="chart" aria-hidden="true"><span></span></span>Цель недели</h2>
                 <p class="weekly-target-count"><strong id="weekly-count"></strong><span id="weekly-goal"></span></p>
             </header>
             <div class="weekly-chart" id="weekly-chart" role="progressbar" aria-label="Решено задач за неделю" aria-valuemin="0"></div>
@@ -49,7 +49,7 @@
         </section>
 
         <a class="exam-shortcut" href="#exams">
-            <span class="exam-shortcut-art" aria-hidden="true"><span></span></span>
+            <span class="heading-art exam-shortcut-art" data-art="papers" aria-hidden="true"><span></span></span>
             <span class="exam-shortcut-copy">
                 <strong>Пробники</strong>
                 <span>Задания в формате экзамена</span>
@@ -91,7 +91,7 @@
         </section>
     </section>
     <section id="ranking-page" hidden>
-        <header class="ranking-heading"><h1 tabindex="-1">Рейтинг</h1></header>
+        <header class="ranking-heading section-heading"><span class="heading-art" data-art="medal" aria-hidden="true"><span></span></span><h1 tabindex="-1">Рейтинг</h1></header>
         <div class="section-tabs ranking-tabs" role="group" aria-label="Период рейтинга">
             <button type="button" data-ranking="global" aria-pressed="true">Глобальный</button>
             <button type="button" data-ranking="week" aria-pressed="false">Неделя</button>
@@ -99,7 +99,7 @@
         <ol class="ranking-list" id="ranking-list"></ol>
     </section>
     <section id="exams-page" hidden>
-        <header class="exam-heading"><h1 tabindex="-1">Пробники</h1><p>Информатика</p></header>
+        <header class="exam-heading section-heading"><span class="heading-art" data-art="papers" aria-hidden="true"><span></span></span><div><h1 tabindex="-1">Пробники</h1><p>Информатика</p></div></header>
         <div class="exam-levels" role="group" aria-label="Сложность пробника">
             <button type="button" data-level="all" aria-pressed="true">Все</button>
             <button type="button" data-level="easy" aria-pressed="false">Простые</button>
@@ -115,7 +115,7 @@
     </section>
     <section id="exam-page" hidden>
         <a class="back" href="#exams">← Все пробники</a>
-        <header class="exam-heading"><h1 id="exam-title" tabindex="-1"></h1><p id="exam-summary"></p></header>
+        <header class="exam-heading section-heading"><span class="heading-art" data-art="papers" aria-hidden="true"><span></span></span><div><h1 id="exam-title" tabindex="-1"></h1><p id="exam-summary"></p></div></header>
         <div class="exam-progress">
             <span id="exam-progress-label"></span>
             <progress id="exam-progress-bar" aria-label="Решено задач"></progress>
@@ -123,7 +123,7 @@
         <div id="exam-problems" class="exam-problems"></div>
     </section>
     <section id="settings-page" hidden>
-        <header class="exam-heading"><h1 tabindex="-1">Настройки</h1></header>
+        <header class="exam-heading section-heading"><span class="heading-art" data-art="sliders" aria-hidden="true"><span></span></span><h1 tabindex="-1">Настройки</h1></header>
         <div class="section-tabs settings-tabs" role="group" aria-label="Раздел настроек">
             <button type="button" data-settings-tab="profile" aria-pressed="false" aria-controls="settings-profile-tab">Профиль</button>
             <button type="button" data-settings-tab="progress" aria-pressed="true" aria-controls="settings-progress-tab">Прогресс</button>

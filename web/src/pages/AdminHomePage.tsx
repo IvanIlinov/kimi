@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { AdminHome, Arena, Lesson, LessonStatus } from '../api/types';
 import { useApi } from '../api/useApi';
 import { cap } from '../lib/format';
+import { isStaging } from '../lib/staging';
 import { SwipeCard } from '../components/SwipeCard';
 import { Card, Empty, Label, Loading, MetricTile, Screen, SegmentBar } from '../components/ui';
 
@@ -132,7 +133,10 @@ export function AdminHomePage({ onPreview, onGuestPreview }: {
                     />
                     <Card class="admin-schedule">
                         <div class="between">
-                            <Label>Расписание недели · МСК</Label>
+                            <Label>
+                                {isStaging && <span class="heading-art" data-art="calendar" aria-hidden="true"><span /></span>}
+                                Расписание недели · МСК
+                            </Label>
                             <button class="chip" aria-pressed={editing} disabled={cycling}
                                 onClick={() => setEditing(!editing)}>{editing ? 'Готово' : 'Изменить'}</button>
                         </div>

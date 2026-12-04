@@ -39,6 +39,8 @@ main {
 #home { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 3.5vw, 21px); }
 h1, h2 { font: 900 clamp(26px, 9vw, 42px)/.91 var(--display); letter-spacing: -.025em; }
 h2 { font-size: clamp(21px, 5.6vw, 26px); }
+html:not([data-design="2"]) .section-heading .heading-art { display: none; }
+html:not([data-design="2"]) .section-heading { grid-template-columns: minmax(0, 1fr); }
 
 progress { width: 100%; height: 6px; border: 0; background: #4a4539; accent-color: var(--yellow); }
 progress::-webkit-progress-bar { background: #4a4539; }

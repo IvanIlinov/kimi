@@ -1,4 +1,5 @@
 @import url("../../src/styles/graphite.css");
+@import url("../../src/styles/heading-art.css");
 
 :root[data-design="2"] {
     color-scheme: dark;
@@ -135,6 +136,13 @@
     font: var(--section-title);
     letter-spacing: -.025em;
 }
+[data-design="2"] .section-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+}
+[data-design="2"] .section-heading h1 { overflow-wrap: anywhere; }
 [data-design="2"] .exam-heading p { color: var(--muted); }
 [data-design="2"] .topic-number {
     border-radius: 5px;
@@ -548,7 +556,14 @@
     gap: 10px;
 }
 .weekly-target h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font: 650 clamp(17px, 5.2vw, 22px)/1.1 var(--display);
+}
+[data-design="2"] .weekly-target-heading .heading-art {
+    --art-width: 29px;
+    --art-height: 25px;
 }
 .weekly-target-count {
     flex: none;
@@ -629,33 +644,9 @@
     text-decoration: none;
 }
 [data-design="2"] .exam-shortcut-art {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    place-items: center;
-    min-height: 56px;
-}
-[data-design="2"] .exam-shortcut-art::before,
-[data-design="2"] .exam-shortcut-art > span {
-    width: 30px;
-    height: 39px;
-    border-radius: 6px;
-}
-[data-design="2"] .exam-shortcut-art::before {
-    position: absolute;
-    z-index: -1;
-    border: 1px solid #ffd40070;
-    background: #4a4121;
-    transform: translateX(7px) rotate(15deg);
-    content: "";
-}
-[data-design="2"] .exam-shortcut-art > span {
-    background:
-        linear-gradient(#694d00, #694d00) 7px 10px / 10px 2px no-repeat,
-        repeating-linear-gradient(#25210c80 0 1px, transparent 1px 5px) 7px 18px / 16px 13px no-repeat,
-        linear-gradient(155deg, #ffe885, var(--yellow) 66%, #bd9200);
-    box-shadow: inset 0 1px #fff5b4a0, 0 5px 13px -4px #000b;
-    transform: translateX(-6px) rotate(-13deg);
+    --art-width: 51px;
+    --art-height: 54px;
+    justify-self: center;
 }
 [data-design="2"] .exam-shortcut-copy {
     display: grid;
@@ -691,7 +682,7 @@
         min-height: 60px;
         padding-block: 5px;
     }
-    [data-design="2"] .exam-shortcut-art { min-height: 42px; }
+    [data-design="2"] .exam-shortcut-art { --art-height: 44px; }
     .weekly-chart { margin: 7px 0 5px; }
     .week-activity { margin-top: 6px; padding-top: 5px; }
 }
@@ -708,9 +699,8 @@
     [data-design="2"] .week-activity { margin-top: 4px; padding-top: 4px; }
     [data-design="2"] .week-activity h3 { display: none; }
     [data-design="2"] .exam-shortcut { min-height: 50px; padding-block: 4px; }
-    [data-design="2"] .exam-shortcut-art { min-height: 38px; }
-    [data-design="2"] .exam-shortcut-art::before,
-    [data-design="2"] .exam-shortcut-art > span { height: 33px; }
+    [data-design="2"] .exam-shortcut-art { --art-height: 40px; }
+    [data-design="2"] .weekly-target-heading .heading-art { --art-height: 22px; }
 }
 
 @media (max-height: 480px) and (min-width: 560px) {

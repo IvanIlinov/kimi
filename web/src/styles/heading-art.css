@@ -1,0 +1,96 @@
+.heading-art {
+    --art-width: 35px;
+    --art-height: 36px;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    place-items: center;
+    width: var(--art-width);
+    height: var(--art-height);
+    flex: none;
+    vertical-align: middle;
+}
+
+.heading-art::before,
+.heading-art > span {
+    display: block;
+    width: 58%;
+    height: 74%;
+    border-radius: 20%;
+}
+
+.heading-art::before {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid #ffd40070;
+    background: #4a4121;
+    transform: translateX(17%) rotate(15deg);
+    content: "";
+}
+
+.heading-art > span {
+    --art-gold: linear-gradient(155deg, #ffe885, var(--graphite-yellow) 66%, #bd9200);
+    background-color: var(--graphite-yellow);
+    box-shadow: inset 0 1px #fff5b4a0, 0 5px 13px -4px #000b;
+    transform: translateX(-14%) rotate(-12deg);
+}
+
+.heading-art[data-art="papers"] > span {
+    background:
+        linear-gradient(#694d00, #694d00) 33% 24% / 34% 6% no-repeat,
+        repeating-linear-gradient(#25210c80 0 1px, transparent 1px 5px) 50% 67% / 55% 37% no-repeat,
+        var(--art-gold);
+}
+
+.heading-art[data-art="chart"] > span {
+    width: 72%;
+    height: 72%;
+    background:
+        linear-gradient(#655015, #655015) 23% 69% / 12% 23% no-repeat,
+        linear-gradient(#3c300c, #3c300c) 50% 66% / 12% 38% no-repeat,
+        linear-gradient(#211b0d, #211b0d) 77% 60% / 12% 51% no-repeat,
+        var(--art-gold);
+}
+
+.heading-art[data-art="medal"]::before {
+    width: 42%;
+    height: 91%;
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #8b6714 46%, #55431d 46% 54%, #af862a 54%);
+    clip-path: polygon(0 0, 100% 0, 85% 100%, 50% 80%, 15% 100%);
+    transform: rotate(12deg);
+}
+
+.heading-art[data-art="medal"] > span {
+    width: 64%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffdb49 45%, #9a6f04 47% 50%, transparent 52%), var(--art-gold);
+    transform: translateY(9%) rotate(-12deg);
+}
+
+.heading-art[data-art="sliders"] > span {
+    width: 73%;
+    height: 68%;
+    background:
+        radial-gradient(circle at 34% 28%, #31240a 9%, transparent 11%),
+        radial-gradient(circle at 66% 52%, #31240a 9%, transparent 11%),
+        radial-gradient(circle at 45% 76%, #31240a 9%, transparent 11%),
+        linear-gradient(#70530d, #70530d) center 28% / 66% 5% no-repeat,
+        linear-gradient(#70530d, #70530d) center 52% / 66% 5% no-repeat,
+        linear-gradient(#70530d, #70530d) center 76% / 66% 5% no-repeat,
+        var(--art-gold);
+}
+
+.heading-art[data-art="calendar"] > span {
+    width: 70%;
+    background:
+        radial-gradient(circle at 34% 19%, #6b5014 7%, transparent 9%),
+        radial-gradient(circle at 67% 19%, #6b5014 7%, transparent 9%),
+        linear-gradient(#725412, #725412) center 36% / 100% 5% no-repeat,
+        repeating-linear-gradient(90deg, #6d5113 0 16%, transparent 16% 39%) center 61% / 58% 11% no-repeat,
+        repeating-linear-gradient(90deg, #6d5113 0 16%, transparent 16% 39%) center 80% / 58% 11% no-repeat,
+        var(--art-gold);
+}
