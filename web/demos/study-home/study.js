@@ -378,9 +378,14 @@ export function mountStudyHome(root = document, service = null) {
         const fraction = Math.min(1, (since - first.time) / Math.max(1, second.time - first.time));
         const recentX = first.x + (second.x - first.x) * fraction;
         const velocity = (recentX - last.x) / Math.max(16, last.time - since);
-        // A faster release travels farther under deceleration. Snap only the final position.
-        const coast = Math.sign(velocity) * velocity ** 2 * choiceWidth * 10.5;
-        return topicAtScroll(carousel.scrollLeft + coast);
+        // Ease in extra momentum so a short swipe can reliably select the next topic.
+        const speed = Math.abs(velocity);
+        const ramp = Math.max(0, Math.min(1, (speed - 0.47) / 0.52));
+        const momentum = ramp ** 2 * (3 - 2 * ramp);
+        const coast = Math.sign(velocity) * speed ** 2 * choiceWidth * 10.5 * momentum;
+        const target = topicAtScroll(carousel.scrollLeft + coast);
+        if (target !== swipe.origin || Math.abs(horizontal) < 28 || velocity * horizontal < 0) return target;
+        return Math.max(1, Math.min(topicStatuses.length, swipe.origin + Math.sign(horizontal)));
     }
 
     function coastToTopic(number) {
@@ -425,7 +430,12 @@ export function mountStudyHome(root = document, service = null) {
         const touch = event.touches[0];
         startTopicDrag(touch, event.target.closest(".topic-choice"), "touch");
         if (!drag) return;
-        swipe = { startX: touch.clientX, startY: touch.clientY, points: [] };
+        swipe = {
+            origin: topicAtScroll(drag.left),
+            startX: touch.clientX,
+            startY: touch.clientY,
+            points: [],
+        };
         recordSwipePoint(touch, event.timeStamp);
     }, { passive: true });
 
