@@ -198,7 +198,7 @@ export function mountStudyHome(root = document, service = null) {
         byId("selected-topic-title").textContent = entry?.title ?? `Задание №${selectedTopic}`;
         const label = byId("selected-topic-status");
         label.textContent = hasProfile ? statuses[topicStatuses[selectedTopic - 1]] : "";
-
+        byId("selected-topic-link").href = `#task-${selectedTopic}`;
     }
 
     function taskCount(count) {
