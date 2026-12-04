@@ -765,6 +765,13 @@ export function mountStudyHome(root = document, service = null) {
         const value = document.createElement("strong");
         const column = document.createElement("span");
         column.className = "week-activity-column";
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 10 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        const fill = document.createElementNS(svg.namespaceURI, "rect");
+        fill.setAttribute("width", "10");
+        svg.append(fill);
+        column.append(svg);
         const label = document.createElement("span");
         label.textContent = shortName;
         for (const node of [value, column, label]) node.setAttribute("aria-hidden", "true");
@@ -776,7 +783,7 @@ export function mountStudyHome(root = document, service = null) {
             weekDayFeedback.removeAttribute("data-error");
             updateWeekActivity(profile.weekActivity);
         });
-        return { item, day, value, column, name };
+        return { item, day, value, fill, name };
     });
     byId("week-activity-days").replaceChildren(...dayViews.map(({ item }) => item));
 
@@ -789,7 +796,7 @@ export function mountStudyHome(root = document, service = null) {
         }
         displayedWeek = activity.start;
         const max = Math.max(1, ...activity.days.map(Math.abs));
-        for (const [index, { item, day, value, column, name }] of dayViews.entries()) {
+        for (const [index, { item, day, value, fill, name }] of dayViews.entries()) {
             const count = activity.days[index] ?? 0;
             const future = index > activity.today;
             const description = future ? "предстоит" : count < 0 ? `корректировка минус ${Math.abs(count)}` : taskCount(count);
@@ -800,7 +807,9 @@ export function mountStudyHome(root = document, service = null) {
             if (editable) day.setAttribute("aria-pressed", String(index === selectedWeekDay));
             else day.removeAttribute("aria-pressed");
             value.textContent = future ? "–" : count < 0 ? `−${Math.abs(count)}` : count;
-            column.style.setProperty("--day-fill", `${future ? 0 : Math.abs(count) / max * 100}%`);
+            const filled = future ? 0 : Math.abs(count) / max * 100;
+            fill.setAttribute("y", String(100 - filled));
+            fill.setAttribute("height", String(filled));
         }
         const count = activity.days[selectedWeekDay] ?? 0;
         weekDayToolbar.hidden = !editable;
