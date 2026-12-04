@@ -35,9 +35,15 @@
         </section>
 
         <section class="topic-picker" aria-label="Выбор задания">
-            <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
+            <div class="topic-visual">
+                <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
+                <div class="topic-navigation" aria-label="Переключение заданий" role="group">
+                    <button type="button" id="topic-previous" aria-label="Предыдущее задание">←</button>
+                    <button type="button" id="topic-next" aria-label="Следующее задание">→</button>
+                </div>
+            </div>
             <div class="topic-selection">
-                <strong id="selected-topic-title"></strong>
+                <h1 id="selected-topic-title"></h1>
                 <span id="selected-topic-status"></span>
                 <a class="topic-open" id="selected-topic-link" href="#task-1">Открыть задание <span aria-hidden="true">↗</span></a>
             </div>

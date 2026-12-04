@@ -66,6 +66,8 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
+    const previousTopic = byId("topic-previous");
+    const nextTopic = byId("topic-next");
     const shellProfile = byId("study-shell-profile");
     const sharedProfile = service || document.documentElement.dataset.design === "2";
     if (sharedProfile) shellProfile.append(byId("profile-card"));
@@ -216,6 +218,8 @@ export function mountStudyHome(root = document, service = null) {
 
     function markSelection(number) {
         selectedTopic = number;
+        previousTopic.disabled = number === 1;
+        nextTopic.disabled = number === topicStatuses.length;
         for (const [index, choice] of [...topicTrack.children].entries()) {
             const distance = Math.abs(index + 1 - number);
             if (distance === 0) choice.setAttribute("aria-current", "true");
@@ -254,6 +258,13 @@ export function mountStudyHome(root = document, service = null) {
             centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
         });
         topicTrack.append(choice);
+    }
+
+    for (const [button, offset] of [[previousTopic, -1], [nextTopic, 1]]) {
+        button.addEventListener("click", () => {
+            markSelection(selectedTopic + offset);
+            centerChoice(selectedTopic);
+        });
     }
 
     carousel.addEventListener("scroll", () => {
