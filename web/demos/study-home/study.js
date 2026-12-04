@@ -212,24 +212,37 @@ export function mountStudyHome(root = document, service = null) {
         choice.setAttribute("aria-label", tile.getAttribute("aria-label"));
     }
 
-    function markSelection(number) {
+    let markedTopic;
+    let choiceWidth = 0;
+
+    function markSelection(number, updateDetails = true) {
         selectedTopic = number;
-        for (const [index, choice] of [...topicTrack.children].entries()) {
-            const distance = Math.abs(index + 1 - number);
-            if (distance === 0) choice.setAttribute("aria-current", "true");
-            else choice.removeAttribute("aria-current");
-            choice.toggleAttribute("data-nearby", distance === 1);
-            choice.tabIndex = distance === 0 ? 0 : -1;
+        if (markedTopic !== number) {
+            const neighbors = [number - 1, number, number + 1];
+            if (markedTopic !== undefined) neighbors.push(markedTopic - 1, markedTopic, markedTopic + 1);
+            for (const topic of new Set(neighbors)) {
+                const choice = topicTrack.children[topic - 1];
+                if (!choice) continue;
+                if (topic === number) choice.setAttribute("aria-current", "true");
+                else choice.removeAttribute("aria-current");
+                choice.toggleAttribute("data-nearby", Math.abs(topic - number) === 1);
+                choice.tabIndex = topic === number ? 0 : -1;
+            }
+            markedTopic = number;
         }
-        showSelectedTopic();
+        if (updateDetails) showSelectedTopic();
+    }
+
+    function measureCarousel() {
+        choiceWidth = topicTrack.firstElementChild.getBoundingClientRect().width;
+        if (choiceWidth) {
+            carousel.style.setProperty("--topic-gutter", `${Math.max(0, (carousel.clientWidth - choiceWidth) / 2)}px`);
+        }
     }
 
     function centerChoice(number, behavior = "instant") {
-        const choice = topicTrack.children[number - 1];
-        const width = choice.getBoundingClientRect().width;
-        if (!width) return;
-        carousel.style.setProperty("--topic-gutter", `${Math.max(0, (carousel.clientWidth - width) / 2)}px`);
-        carousel.scrollTo({ left: width * (number - 1), behavior });
+        if (!choiceWidth) measureCarousel();
+        if (choiceWidth) carousel.scrollTo({ left: choiceWidth * (number - 1), behavior });
     }
 
     for (const [index, status] of topicStatuses.entries()) {
@@ -237,6 +250,7 @@ export function mountStudyHome(root = document, service = null) {
         const choice = document.createElement("button");
         choice.className = "topic-choice";
         choice.type = "button";
+        choice.tabIndex = -1;
         const tile = document.createElement("span");
         tile.className = "topic-tile";
         tile.setAttribute("aria-hidden", "true");
@@ -253,33 +267,60 @@ export function mountStudyHome(root = document, service = null) {
         topicTrack.append(choice);
     }
 
+    function topicAtScroll(left) {
+        return Math.max(1, Math.min(topicStatuses.length, Math.round(left / choiceWidth) + 1));
+    }
+
     function syncTopicSelection() {
-        const width = topicTrack.firstElementChild.getBoundingClientRect().width;
-        if (!width) return;
-        const number = Math.max(1, Math.min(topicStatuses.length, Math.round(carousel.scrollLeft / width) + 1));
+        if (!choiceWidth || drag?.scrolling) return;
+        const number = topicAtScroll(carousel.scrollLeft);
         if (number !== selectedTopic) markSelection(number);
     }
 
     let drag;
     let holdTimer;
+    let dragFrame;
     let suppressTopicClick = false;
+
+    function renderTopicDrag() {
+        dragFrame = undefined;
+        carousel.scrollLeft = drag.left;
+        const number = topicAtScroll(drag.left);
+        if (number !== selectedTopic) markSelection(number, !drag.fast);
+    }
 
     function endTopicDrag() {
         clearTimeout(holdTimer);
         if (!drag) return;
-        suppressTopicClick = drag.scrolling || drag.fast;
+        const { fast, scrolling, left } = drag;
+        if (dragFrame !== undefined) {
+            cancelAnimationFrame(dragFrame);
+            dragFrame = undefined;
+        }
         drag = undefined;
-        if (suppressTopicClick) syncTopicSelection();
+        suppressTopicClick = scrolling || fast;
         carousel.removeAttribute("data-dragging");
         carousel.removeAttribute("data-fast");
-        if (suppressTopicClick) centerChoice(selectedTopic);
+        if (scrolling && choiceWidth) {
+            markSelection(topicAtScroll(left));
+            centerChoice(selectedTopic);
+        }
     }
 
     carousel.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0) return;
         const choice = event.target.closest(".topic-choice");
         suppressTopicClick = false;
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, scrolling: false, fast: false };
+        if (!choiceWidth) measureCarousel();
+        if (!choiceWidth) return;
+        drag = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            left: carousel.scrollLeft,
+            scrolling: false,
+            fast: false,
+        };
         (choice ?? carousel).setPointerCapture(event.pointerId);
         if (choice?.getAttribute("aria-current") !== "true") return;
         holdTimer = setTimeout(() => {
@@ -303,8 +344,9 @@ export function mountStudyHome(root = document, service = null) {
             carousel.setAttribute("data-dragging", "");
         }
         drag.x = event.clientX;
-        carousel.scrollLeft -= dx * (drag.fast ? 8 : 1);
-        syncTopicSelection();
+        const max = choiceWidth * (topicStatuses.length - 1);
+        drag.left = Math.max(0, Math.min(max, drag.left - dx * (drag.fast ? 8 : 1)));
+        if (dragFrame === undefined) dragFrame = requestAnimationFrame(renderTopicDrag);
     });
 
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -334,7 +376,8 @@ export function mountStudyHome(root = document, service = null) {
     });
 
     const resizeCarousel = new ResizeObserver(() => {
-        if (carousel.clientWidth) centerChoice(selectedTopic);
+        measureCarousel();
+        if (choiceWidth && !drag?.scrolling) centerChoice(selectedTopic);
     });
     resizeCarousel.observe(carousel);
 
@@ -843,6 +886,7 @@ export function mountStudyHome(root = document, service = null) {
             byId("ranking-page").querySelector("h1").focus();
         } else {
             markSelection(selectedTopic);
+            measureCarousel();
             centerChoice(selectedTopic);
             if (previous) topicTrack.children[selectedTopic - 1].focus({ preventScroll: true });
         }
