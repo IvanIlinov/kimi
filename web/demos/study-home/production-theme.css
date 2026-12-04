@@ -53,7 +53,7 @@
 }
 
 [data-design="2"] #home:has(.weekly-target:not([hidden])) {
-    grid-template-rows: max-content max-content minmax(0, 1fr) max-content;
+    grid-template-rows: max-content minmax(0, 1fr) max-content;
 }
 
 [data-design="2"] progress { accent-color: var(--yellow); }
@@ -306,11 +306,15 @@
     border-radius: var(--graphite-card-radius);
 }
 [data-design="2"] .topic-picker {
+    --topic-content-height: clamp(146px, calc(34dvh - 42px), 280px);
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas: "copy visual";
+    grid-template-rows: minmax(var(--topic-content-height), auto) auto;
+    grid-template-areas:
+        "copy visual"
+        "rail rail";
     align-items: center;
-    min-height: clamp(146px, calc(34dvh - 42px), 280px);
+    overflow: clip;
     border: 1px solid var(--line);
     border-radius: 26px;
     background: linear-gradient(130deg, #343431, #262624 72%);
@@ -326,7 +330,7 @@
     align-items: center;
     min-width: 0;
     overflow: hidden;
-    border-radius: 0 25px 25px 0;
+    border-start-end-radius: 25px;
 }
 [data-design="2"] .topic-visual::before {
     position: absolute;
@@ -527,18 +531,18 @@
 .topic-selection span:empty { display: none; }
 
 [data-design="2"] .topic-rail {
+    grid-area: rail;
     position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
-    padding: 5px 0 5px 8px;
+    padding: 3px 0 3px 8px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    border: 1px solid var(--line);
-    border-radius: 15px;
-    background: #222220;
+    border-top: 1px solid var(--line);
+    background: #17171535;
 }
 [data-design="2"] .topic-rail::after {
     flex: 0 0 2px;
@@ -550,9 +554,8 @@
     display: grid;
     place-items: center;
     min-height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 11px;
-    background: #2b2b29;
+    border: 1px solid transparent;
+    border-radius: 10px;
     color: var(--muted);
     font-size: 14px;
     font-weight: 650;
@@ -562,13 +565,14 @@
     -webkit-user-drag: none;
 }
 [data-design="2"] .topic-rail a[aria-current="true"] {
-    border-color: var(--yellow);
-    background: var(--yellow);
-    color: var(--on-yellow);
+    border-color: #ffd40057;
+    background: #ffd40012;
+    color: var(--yellow);
 }
+[data-design="2"] .topic-rail a:focus-visible { outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
     [data-design="2"] .topic-rail { cursor: grab; }
-    [data-design="2"] .topic-rail a:hover { border-color: var(--yellow); }
+    [data-design="2"] .topic-rail a:hover { border-color: var(--border, var(--line)); color: var(--ink); }
 }
 [data-design="2"] .topic-rail[data-dragging],
 [data-design="2"] .topic-rail[data-dragging] a { cursor: grabbing; }
@@ -793,11 +797,10 @@
 
 @media (max-height: 520px) {
     [data-design="2"] #home { gap: 5px; }
-    [data-design="2"] .topic-picker { min-height: 116px; }
+    [data-design="2"] .topic-picker { --topic-content-height: 116px; }
     [data-design="2"] .topic-visual { --study-choice-width: clamp(76px, 25vw, 96px); }
     [data-design="2"] .topic-selection { padding-block: 9px; gap: 5px; }
     [data-design="2"] .topic-open { margin-top: 3px; }
-    [data-design="2"] .topic-rail { padding-block: 3px; }
     [data-design="2"] .weekly-target { padding-block: 7px; }
     [data-design="2"] .weekly-chart { margin-block: 5px 3px; }
     [data-design="2"] .week-activity { margin-top: 2px; }
@@ -815,14 +818,12 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-areas:
             "picker goal"
-            "rail goal"
             "exams goal";
     }
     [data-design="2"] #home:has(.weekly-target:not([hidden])) {
-        grid-template-rows: minmax(116px, 1fr) max-content max-content;
+        grid-template-rows: minmax(168px, 1fr) max-content;
     }
-    [data-design="2"] .topic-picker { grid-area: picker; }
-    [data-design="2"] .topic-rail { grid-area: rail; }
+    [data-design="2"] .topic-picker { grid-area: picker; align-self: stretch; }
     [data-design="2"] .weekly-target { grid-area: goal; align-self: stretch; }
     [data-design="2"] .exam-shortcut { grid-area: exams; }
 }
