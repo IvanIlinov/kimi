@@ -66,7 +66,7 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
-    const topicWheel = byId("topic-wheel");
+    const topicJump = byId("topic-jump");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -254,116 +254,79 @@ export function mountStudyHome(root = document, service = null) {
             } else if (event.pointerType === "touch" || (!event.pointerType && event.detail && performance.now() - lastTouchTap < 700)) {
                 location.hash = `#task-${number}`;
             } else {
-                openTopicWheel();
+                openTopicJump();
             }
         });
         topicTrack.append(choice);
     }
 
-    const wheelOptions = topicWheel.querySelector(".topic-wheel-options");
-    const wheelCenter = topicWheel.querySelector(".topic-wheel-center");
-    const wheelButtons = topicStatuses.map((_, index) => {
+    const jumpGrid = topicJump.querySelector(".topic-jump-grid");
+    const jumpButtons = topicStatuses.map((_, index) => {
         const number = index + 1;
-        const inner = index < 9;
-        const angle = 2 * Math.PI * (inner ? index / 9 : (index - 9) / 18) - Math.PI / 2;
-        const radius = inner ? 25 : 43;
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "topic-wheel-option";
+        button.className = "topic-jump-option";
         button.textContent = number;
         button.setAttribute("aria-label", `Задание ${number}`);
-        button.style.setProperty("--option-x", `${50 + radius * Math.cos(angle)}%`);
-        button.style.setProperty("--option-y", `${50 + radius * Math.sin(angle)}%`);
-        button.addEventListener("click", () => selectWheelTopic(number));
-        wheelOptions.append(button);
+        button.addEventListener("click", () => {
+            topicJump.close();
+            location.hash = `#task-${number}`;
+        });
+        jumpGrid.append(button);
         return button;
     });
 
-    function openTopicWheel() {
-        wheelCenter.textContent = selectedTopic;
-        for (const [index, button] of wheelButtons.entries()) {
+    function openTopicJump() {
+        for (const [index, button] of jumpButtons.entries()) {
             const current = index + 1 === selectedTopic;
             button.toggleAttribute("autofocus", current);
             if (current) button.setAttribute("aria-current", "true");
             else button.removeAttribute("aria-current");
         }
-        topicWheel.showModal();
+        topicJump.showModal();
     }
 
-    function selectWheelTopic(number) {
-        topicWheel.close();
-        markSelection(number);
-        centerChoice(number);
-        topicTrack.children[number - 1].focus({ preventScroll: true });
-    }
-
-    topicWheel.addEventListener("click", event => {
-        if (!event.target.closest(".topic-wheel-option")) topicWheel.close();
+    topicJump.addEventListener("click", event => {
+        if (event.target !== topicJump) return;
+        const { left, right, top, bottom } = topicJump.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+            topicJump.close();
+        }
     });
 
     let touchOrigin = null;
     let holdTimer;
     let lastTouchTap = -Infinity;
-    let pointedButton;
 
     function clearTopicHold() {
         clearTimeout(holdTimer);
         touchOrigin = null;
-        pointedButton?.removeAttribute("data-pointed");
-        pointedButton = undefined;
-    }
-
-    function wheelButtonAt({ clientX, clientY }) {
-        return wheelButtons.find(button => {
-            const rect = button.getBoundingClientRect();
-            const distance = Math.hypot(clientX - rect.x - rect.width / 2, clientY - rect.y - rect.height / 2);
-            return distance <= rect.width / 2;
-        });
-    }
-
-    function movedFromTouchOrigin(touch) {
-        return Math.hypot(touch.clientX - touchOrigin.clientX, touch.clientY - touchOrigin.clientY) > 10;
     }
 
     carousel.addEventListener("touchstart", event => {
         clearTopicHold();
         if (event.touches.length !== 1 || !event.target.closest('.topic-choice[aria-current="true"]')) return;
         touchOrigin = event.touches[0];
-        holdTimer = setTimeout(openTopicWheel, 400);
+        holdTimer = setTimeout(openTopicJump, 400);
     }, { passive: true });
 
     carousel.addEventListener("touchmove", event => {
         if (!touchOrigin) return;
-        const touch = event.touches[0];
-        if (!topicWheel.open) {
-            if (movedFromTouchOrigin(touch)) clearTopicHold();
+        if (topicJump.open) {
+            event.preventDefault();
             return;
         }
-        event.preventDefault();
-        pointedButton?.removeAttribute("data-pointed");
-        pointedButton = movedFromTouchOrigin(touch) ? wheelButtonAt(touch) : undefined;
-        pointedButton?.setAttribute("data-pointed", "");
+        const { clientX, clientY } = event.touches[0];
+        if (Math.hypot(clientX - touchOrigin.clientX, clientY - touchOrigin.clientY) > 10) clearTopicHold();
     }, { passive: false });
 
     carousel.addEventListener("touchend", event => {
-        if (touchOrigin && topicWheel.open) {
-            event.preventDefault();
-            const touch = event.changedTouches[0];
-            if (movedFromTouchOrigin(touch)) {
-                const index = wheelButtons.indexOf(wheelButtonAt(touch));
-                if (index >= 0) selectWheelTopic(index + 1);
-                else topicWheel.close();
-            }
-        } else if (touchOrigin) {
-            lastTouchTap = performance.now();
-        }
+        if (touchOrigin && topicJump.open) event.preventDefault();
+        else if (touchOrigin) lastTouchTap = performance.now();
         clearTopicHold();
     }, { passive: false });
 
-    carousel.addEventListener("touchcancel", () => {
-        if (touchOrigin && topicWheel.open) topicWheel.close();
-        clearTopicHold();
-    });
+    carousel.addEventListener("touchcancel", clearTopicHold);
     carousel.addEventListener("contextmenu", event => {
         if (touchOrigin) event.preventDefault();
     });
@@ -849,7 +812,7 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
-        if (topicWheel.open) topicWheel.close();
+        if (topicJump.open) topicJump.close();
         clearTopicHold();
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
@@ -915,12 +878,12 @@ export function mountStudyHome(root = document, service = null) {
             window.removeEventListener("hashchange", showPage);
             resizeCarousel.disconnect();
             clearTopicHold();
-            if (topicWheel.open) topicWheel.close();
+            if (topicJump.open) topicJump.close();
             if (dialog.open) dialog.close();
             exams.closeProblem();
         },
         back() {
-            if (topicWheel.open) topicWheel.close();
+            if (topicJump.open) topicJump.close();
             else if (dialog.open) dialog.close();
             else if (byId("exam-problem").open) exams.closeProblem();
             else if (/^#task-/.test(location.hash)) location.hash = "#tasks";
