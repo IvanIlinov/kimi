@@ -380,7 +380,7 @@ export function mountStudyHome(root = document, service = null) {
         const velocity = (recentX - last.x) / Math.max(16, last.time - since);
         // Ease in extra momentum so a short swipe can reliably select the next topic.
         const speed = Math.abs(velocity);
-        const ramp = Math.max(0, Math.min(1, (speed - 0.47) / 0.52));
+        const ramp = Math.max(0, Math.min(1, (speed - 0.40) / 0.59));
         const momentum = ramp ** 2 * (3 - 2 * ramp);
         const coast = Math.sign(velocity) * speed ** 2 * choiceWidth * 10.5 * momentum;
         const target = topicAtScroll(carousel.scrollLeft + coast);
