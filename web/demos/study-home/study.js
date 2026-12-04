@@ -68,9 +68,7 @@ export function mountStudyHome(root = document, service = null) {
     const topicTrack = carousel.firstElementChild;
     const previousTopic = byId("topic-previous");
     const nextTopic = byId("topic-next");
-    const shellProfile = byId("study-shell-profile");
-    const sharedProfile = service || document.documentElement.dataset.design === "2";
-    if (sharedProfile) shellProfile.append(byId("profile-card"));
+    const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
     let activeNumber = null;
@@ -450,13 +448,10 @@ export function mountStudyHome(root = document, service = null) {
 
     function updateProfile() {
         if (!hasProfile) return;
-        byId("profile-name").textContent = profile.name;
-        const covered = topicStatuses.filter(status => status >= 2).length;
-        byId("profile-coverage").textContent = `${covered} из ${topicStatuses.length}`;
         if (!service) renderRanking();
         const goal = profile.weekGoal;
         const weeklyTarget = byId("weekly-target");
-        weeklyTarget.hidden = !sharedProfile || !goal;
+        weeklyTarget.hidden = !showWeeklyTarget || !goal;
         if (goal) {
             const done = Math.max(profile.week, 0);
             const remaining = Math.max(goal - done, 0);
@@ -754,11 +749,6 @@ export function mountStudyHome(root = document, service = null) {
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
-        if (sharedProfile) {
-            const showShell = hasProfile && !showTopic && !exam;
-            shellProfile.hidden = !showShell;
-            shellProfile.parentElement.toggleAttribute("data-shared-profile", showShell);
-        }
         byId("settings-page").hidden = !settings;
         byId("ranking-page").hidden = section !== "ranking";
         byId("exams-page").hidden = section !== "exams" || !!exam;

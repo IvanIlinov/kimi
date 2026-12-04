@@ -40,22 +40,6 @@ main {
 h1, h2 { font: 900 clamp(26px, 9vw, 42px)/.91 var(--display); letter-spacing: -.025em; }
 h2 { font-size: clamp(21px, 5.6vw, 26px); }
 
-.profile {
-    border-radius: 13px;
-    background: var(--profile-metal);
-    color: #fff7de;
-    box-shadow: var(--dark-raised);
-}
-.profile-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-#profile-name { min-width: 0; font: 850 29px/1 var(--display); overflow-wrap: anywhere; }
-.profile-settings-link { flex: none; text-decoration: none; }
-.profile-study { display: flex; flex-wrap: wrap; gap: 5px; }
-
 progress { width: 100%; height: 6px; border: 0; background: #4a4539; accent-color: var(--yellow); }
 progress::-webkit-progress-bar { background: #4a4539; }
 progress::-webkit-progress-value {

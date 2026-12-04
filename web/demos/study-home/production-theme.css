@@ -26,21 +26,19 @@
 
 [data-design="2"] main {
     --gutter: clamp(16px, 5vw, 24px);
-    background: var(--page-face);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
     padding-inline: var(--gutter);
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+    overflow: hidden;
+    background: var(--page-face);
 }
 [data-design="2"] :focus-visible { outline-color: var(--yellow); outline-offset: 2px; }
 [data-design="2"] h1[tabindex="-1"]:focus { outline: none; }
-[data-design="2"] main[data-shared-profile] {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: clamp(12px, 2dvh, 18px);
-    height: 100dvh;
-    padding-bottom: calc(70px + env(safe-area-inset-bottom));
-    overflow: hidden;
-}
-[data-design="2"] main[data-shared-profile] > :is(#home, #ranking-page, #exams-page, #settings-page) {
+[data-design="2"] main > section {
     min-height: 0;
+    padding-bottom: 12px;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
@@ -49,37 +47,8 @@
     align-content: start;
     grid-auto-rows: max-content;
     gap: clamp(12px, 2.4dvh, 21px);
-    padding-bottom: 12px;
 }
 
-[data-design="2"] main:not([data-shared-profile]) #home { min-height: calc(100dvh - 100px); }
-
-[data-design="2"] .profile {
-    padding: 4px 0 0;
-    border: 0;
-    border-radius: 0;
-    color: var(--ink);
-    background: transparent;
-    box-shadow: none;
-}
-[data-design="2"] #profile-name {
-    font: 660 clamp(16px, 5vw, 21px)/1.15 var(--display);
-}
-[data-design="2"] .profile-settings-link {
-    padding: 5px 8px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--cream);
-    background: transparent;
-    font-size: 11px;
-}
-[data-design="2"] .profile-study {
-    align-items: baseline;
-    margin-top: 6px;
-    color: var(--muted);
-    font-size: 12px;
-}
-[data-design="2"] #profile-coverage { color: var(--ink); font-variant-numeric: tabular-nums; }
 [data-design="2"] progress { accent-color: var(--yellow); }
 [data-design="2"] progress::-webkit-progress-bar { background: var(--meter-track); }
 [data-design="2"] progress::-webkit-progress-value { background: var(--yellow); }
