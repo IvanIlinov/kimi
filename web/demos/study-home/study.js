@@ -66,7 +66,6 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
-    const topicJump = byId("topic-jump");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -238,7 +237,6 @@ export function mountStudyHome(root = document, service = null) {
         const choice = document.createElement("button");
         choice.className = "topic-choice";
         choice.type = "button";
-        choice.setAttribute("aria-haspopup", "dialog");
         const tile = document.createElement("span");
         tile.className = "topic-tile";
         tile.setAttribute("aria-hidden", "true");
@@ -248,95 +246,81 @@ export function mountStudyHome(root = document, service = null) {
         tile.append(label);
         choice.append(tile);
         updateChoice(choice, number, status);
-        choice.addEventListener("click", event => {
-            if (number !== selectedTopic) {
-                centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
-            } else if (event.pointerType === "touch" || (!event.pointerType && event.detail && performance.now() - lastTouchTap < 700)) {
-                location.hash = `#task-${number}`;
-            } else {
-                openTopicJump();
-            }
+        choice.addEventListener("click", () => {
+            if (number === selectedTopic) location.hash = `#task-${number}`;
+            else centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
         });
         topicTrack.append(choice);
     }
 
-    const jumpGrid = topicJump.querySelector(".topic-jump-grid");
-    const jumpButtons = topicStatuses.map((_, index) => {
-        const number = index + 1;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "topic-jump-option";
-        button.textContent = number;
-        button.setAttribute("aria-label", `Задание ${number}`);
-        button.addEventListener("click", () => {
-            topicJump.close();
-            location.hash = `#task-${number}`;
-        });
-        jumpGrid.append(button);
-        return button;
-    });
-
-    function openTopicJump() {
-        for (const [index, button] of jumpButtons.entries()) {
-            const current = index + 1 === selectedTopic;
-            button.toggleAttribute("autofocus", current);
-            if (current) button.setAttribute("aria-current", "true");
-            else button.removeAttribute("aria-current");
-        }
-        topicJump.showModal();
-    }
-
-    topicJump.addEventListener("click", event => {
-        if (event.target !== topicJump) return;
-        const { left, right, top, bottom } = topicJump.getBoundingClientRect();
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-            topicJump.close();
-        }
-    });
-
-    let touchOrigin = null;
-    let holdTimer;
-    let lastTouchTap = -Infinity;
-
-    function clearTopicHold() {
-        clearTimeout(holdTimer);
-        touchOrigin = null;
-    }
-
-    carousel.addEventListener("touchstart", event => {
-        clearTopicHold();
-        if (event.touches.length !== 1 || !event.target.closest('.topic-choice[aria-current="true"]')) return;
-        touchOrigin = event.touches[0];
-        holdTimer = setTimeout(openTopicJump, 400);
-    }, { passive: true });
-
-    carousel.addEventListener("touchmove", event => {
-        if (!touchOrigin) return;
-        if (topicJump.open) {
-            event.preventDefault();
-            return;
-        }
-        const { clientX, clientY } = event.touches[0];
-        if (Math.hypot(clientX - touchOrigin.clientX, clientY - touchOrigin.clientY) > 10) clearTopicHold();
-    }, { passive: false });
-
-    carousel.addEventListener("touchend", event => {
-        if (touchOrigin && topicJump.open) event.preventDefault();
-        else if (touchOrigin) lastTouchTap = performance.now();
-        clearTopicHold();
-    }, { passive: false });
-
-    carousel.addEventListener("touchcancel", clearTopicHold);
-    carousel.addEventListener("contextmenu", event => {
-        if (touchOrigin) event.preventDefault();
-    });
-
-    carousel.addEventListener("scroll", () => {
+    function syncTopicSelection() {
         const width = topicTrack.firstElementChild.getBoundingClientRect().width;
         if (!width) return;
         const number = Math.max(1, Math.min(topicStatuses.length, Math.round(carousel.scrollLeft / width) + 1));
         if (number !== selectedTopic) markSelection(number);
-    }, { passive: true });
+    }
+
+    let drag;
+    let holdTimer;
+    let suppressTopicClick = false;
+
+    function endTopicDrag() {
+        clearTimeout(holdTimer);
+        if (!drag) return;
+        suppressTopicClick = drag.scrolling || drag.fast;
+        drag = undefined;
+        if (suppressTopicClick) syncTopicSelection();
+        carousel.removeAttribute("data-dragging");
+        carousel.removeAttribute("data-fast");
+        if (suppressTopicClick) centerChoice(selectedTopic);
+    }
+
+    carousel.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        const choice = event.target.closest(".topic-choice");
+        suppressTopicClick = false;
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, scrolling: false, fast: false };
+        (choice ?? carousel).setPointerCapture(event.pointerId);
+        if (choice?.getAttribute("aria-current") !== "true") return;
+        holdTimer = setTimeout(() => {
+            drag.fast = true;
+            carousel.setAttribute("data-fast", "");
+        }, 400);
+    });
+
+    carousel.addEventListener("pointermove", event => {
+        if (drag?.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.scrolling) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) <= 8) return;
+            clearTimeout(holdTimer);
+            if (Math.abs(dx) <= Math.abs(dy)) {
+                endTopicDrag();
+                return;
+            }
+            drag.scrolling = true;
+            carousel.setAttribute("data-dragging", "");
+        }
+        drag.x = event.clientX;
+        carousel.scrollLeft -= dx * (drag.fast ? 8 : 1);
+        syncTopicSelection();
+    });
+
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        carousel.addEventListener(type, event => {
+            if (drag?.id === event.pointerId) endTopicDrag();
+        });
+    }
+    carousel.addEventListener("click", event => {
+        if (!suppressTopicClick || !event.detail) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }, { capture: true });
+    carousel.addEventListener("contextmenu", event => {
+        if (drag) event.preventDefault();
+    });
+    carousel.addEventListener("scroll", syncTopicSelection, { passive: true });
 
     carousel.addEventListener("keydown", event => {
         const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
@@ -812,8 +796,7 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
-        if (topicJump.open) topicJump.close();
-        clearTopicHold();
+        endTopicDrag();
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
@@ -877,14 +860,12 @@ export function mountStudyHome(root = document, service = null) {
         close() {
             window.removeEventListener("hashchange", showPage);
             resizeCarousel.disconnect();
-            clearTopicHold();
-            if (topicJump.open) topicJump.close();
+            endTopicDrag();
             if (dialog.open) dialog.close();
             exams.closeProblem();
         },
         back() {
-            if (topicJump.open) topicJump.close();
-            else if (dialog.open) dialog.close();
+            if (dialog.open) dialog.close();
             else if (byId("exam-problem").open) exams.closeProblem();
             else if (/^#task-/.test(location.hash)) location.hash = "#tasks";
             else if (/^#exam-/.test(location.hash)) location.hash = "#exams";
