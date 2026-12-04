@@ -59,7 +59,7 @@ progress::-moz-progress-bar {
     --choice-width: clamp(61px, 21vw, 82px);
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    touch-action: pan-y pinch-zoom;
+    touch-action: pan-x pan-y pinch-zoom;
     padding-block: 7px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -78,9 +78,28 @@ progress::-moz-progress-bar {
 }
 .topic-carousel::-webkit-scrollbar { display: none; }
 .topic-carousel[data-dragging] { scroll-snap-type: none; }
-.topic-carousel[data-fast] .topic-choice[aria-current="true"] .topic-tile {
-    border-color: var(--yellow);
-    box-shadow: inset 0 0 0 1px var(--yellow), 0 0 17px #ffd40066;
+.topic-fast-preview { display: none; }
+.topic-visual { position: relative; }
+.topic-carousel[data-fast] .topic-track { opacity: 0; }
+.topic-carousel[data-fast] + .topic-fast-preview {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+.topic-fast-preview span {
+    display: grid;
+    place-items: center;
+    width: clamp(72px, 22vw, 97px);
+    aspect-ratio: 1;
+    border: 1px solid var(--yellow);
+    border-radius: 30%;
+    background: radial-gradient(ellipse at 32% 19%, #494946, #252524 60%, #121211);
+    color: #f8f7ef;
+    box-shadow: inset 0 0 0 1px var(--yellow), 0 12px 20px -9px #000c;
+    font: 650 clamp(38px, 12vw, 60px)/1 var(--display);
+    font-variant-numeric: tabular-nums;
 }
 .topic-choice {
     display: grid;

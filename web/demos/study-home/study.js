@@ -215,7 +215,7 @@ export function mountStudyHome(root = document, service = null) {
     let markedTopic;
     let choiceWidth = 0;
 
-    function markSelection(number, updateDetails = true) {
+    function markSelection(number) {
         selectedTopic = number;
         if (markedTopic !== number) {
             const neighbors = [number - 1, number, number + 1];
@@ -230,7 +230,7 @@ export function mountStudyHome(root = document, service = null) {
             }
             markedTopic = number;
         }
-        if (updateDetails) showSelectedTopic();
+        showSelectedTopic();
     }
 
     function measureCarousel() {
@@ -271,26 +271,61 @@ export function mountStudyHome(root = document, service = null) {
         return Math.max(1, Math.min(topicStatuses.length, Math.round(left / choiceWidth) + 1));
     }
 
+    const fastNumber = byId("topic-fast-number");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let drag;
+    let holdTimer;
+    let dragFrame;
+    let previewTimer;
+    let settleTimer;
+    let suppressTopicClick = false;
+
     function syncTopicSelection() {
-        if (!choiceWidth || drag?.scrolling) return;
+        clearTimeout(settleTimer);
+        if (!choiceWidth || drag?.fast || drag?.scrolling || byId("home").hidden) return;
         const number = topicAtScroll(carousel.scrollLeft);
         if (number !== selectedTopic) markSelection(number);
     }
 
-    let drag;
-    let holdTimer;
-    let dragFrame;
-    let suppressTopicClick = false;
-
-    function renderTopicDrag() {
-        dragFrame = undefined;
-        carousel.scrollLeft = drag.left;
-        const number = topicAtScroll(drag.left);
-        if (number !== selectedTopic) markSelection(number, !drag.fast);
+    function startTopicDrag({ clientX, clientY }, choice, kind) {
+        endTopicDrag(false);
+        suppressTopicClick = false;
+        if (!choiceWidth) measureCarousel();
+        if (!choiceWidth) return;
+        drag = {
+            kind, x: clientX, y: clientY, left: carousel.scrollLeft, scrolling: false, fast: false,
+        };
+        if (choice?.getAttribute("aria-current") !== "true") return;
+        holdTimer = setTimeout(() => {
+            drag.fast = true;
+            fastNumber.textContent = topicAtScroll(drag.left);
+            carousel.setAttribute("data-fast", "");
+        }, 400);
     }
 
-    function endTopicDrag() {
+    function moveTopicDrag(clientX) {
+        const dx = clientX - drag.x;
+        drag.x = clientX;
+        const max = choiceWidth * (topicStatuses.length - 1);
+        drag.left = Math.max(0, Math.min(max, drag.left - dx * (drag.fast ? 8 : 1)));
+        if (drag.fast) {
+            previewTimer ??= setTimeout(() => {
+                previewTimer = undefined;
+                const number = String(topicAtScroll(drag.left));
+                if (fastNumber.textContent !== number) fastNumber.textContent = number;
+            }, 95);
+        } else {
+            dragFrame ??= requestAnimationFrame(() => {
+                dragFrame = undefined;
+                carousel.scrollLeft = drag.left;
+            });
+        }
+    }
+
+    function endTopicDrag(commit = true) {
         clearTimeout(holdTimer);
+        clearTimeout(previewTimer);
+        previewTimer = undefined;
         if (!drag) return;
         const { fast, scrolling, left } = drag;
         if (dragFrame !== undefined) {
@@ -299,59 +334,75 @@ export function mountStudyHome(root = document, service = null) {
         }
         drag = undefined;
         suppressTopicClick = scrolling || fast;
+        if (commit && suppressTopicClick && choiceWidth) {
+            if (fast) {
+                markSelection(topicAtScroll(left));
+                centerChoice(selectedTopic);
+            } else {
+                carousel.scrollLeft = left;
+                centerChoice(topicAtScroll(left), reducedMotion.matches ? "instant" : "smooth");
+            }
+        }
         carousel.removeAttribute("data-dragging");
         carousel.removeAttribute("data-fast");
-        if (scrolling && choiceWidth) {
-            markSelection(topicAtScroll(left));
-            centerChoice(selectedTopic);
-        }
     }
 
+    // Touch swipes stay native until a hold starts fast navigation.
+    carousel.addEventListener("touchstart", event => {
+        if (event.touches.length !== 1) {
+            endTopicDrag(false);
+            return;
+        }
+        startTopicDrag(event.touches[0], event.target.closest(".topic-choice"), "touch");
+    }, { passive: true });
+
+    carousel.addEventListener("touchmove", event => {
+        if (drag?.kind !== "touch") return;
+        const { clientX, clientY } = event.touches[0];
+        if (drag.fast) {
+            event.preventDefault();
+            moveTopicDrag(clientX);
+        } else if (Math.hypot(clientX - drag.x, clientY - drag.y) > 8) {
+            endTopicDrag(false);
+        }
+    }, { passive: false });
+
+    carousel.addEventListener("touchend", event => {
+        if (drag?.kind !== "touch") return;
+        if (drag.fast) event.preventDefault();
+        endTopicDrag();
+    }, { passive: false });
+    carousel.addEventListener("touchcancel", () => {
+        if (drag?.kind === "touch") endTopicDrag(false);
+    });
+
     carousel.addEventListener("pointerdown", event => {
-        if (!event.isPrimary || event.button !== 0) return;
+        if (event.pointerType === "touch" || !event.isPrimary || event.button !== 0) return;
         const choice = event.target.closest(".topic-choice");
-        suppressTopicClick = false;
-        if (!choiceWidth) measureCarousel();
-        if (!choiceWidth) return;
-        drag = {
-            id: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            left: carousel.scrollLeft,
-            scrolling: false,
-            fast: false,
-        };
-        (choice ?? carousel).setPointerCapture(event.pointerId);
-        if (choice?.getAttribute("aria-current") !== "true") return;
-        holdTimer = setTimeout(() => {
-            drag.fast = true;
-            carousel.setAttribute("data-fast", "");
-        }, 400);
+        startTopicDrag(event, choice, event.pointerId);
+        if (drag) (choice ?? carousel).setPointerCapture(event.pointerId);
     });
 
     carousel.addEventListener("pointermove", event => {
-        if (drag?.id !== event.pointerId) return;
-        const dx = event.clientX - drag.x;
-        const dy = event.clientY - drag.y;
-        if (!drag.scrolling) {
+        if (drag?.kind !== event.pointerId) return;
+        if (!drag.scrolling && !drag.fast) {
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
             if (Math.max(Math.abs(dx), Math.abs(dy)) <= 8) return;
             clearTimeout(holdTimer);
             if (Math.abs(dx) <= Math.abs(dy)) {
-                endTopicDrag();
+                endTopicDrag(false);
                 return;
             }
             drag.scrolling = true;
             carousel.setAttribute("data-dragging", "");
         }
-        drag.x = event.clientX;
-        const max = choiceWidth * (topicStatuses.length - 1);
-        drag.left = Math.max(0, Math.min(max, drag.left - dx * (drag.fast ? 8 : 1)));
-        if (dragFrame === undefined) dragFrame = requestAnimationFrame(renderTopicDrag);
+        moveTopicDrag(event.clientX);
     });
 
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
         carousel.addEventListener(type, event => {
-            if (drag?.id === event.pointerId) endTopicDrag();
+            if (drag?.kind === event.pointerId) endTopicDrag(type === "pointerup");
         });
     }
     carousel.addEventListener("click", event => {
@@ -360,9 +411,13 @@ export function mountStudyHome(root = document, service = null) {
         event.stopPropagation();
     }, { capture: true });
     carousel.addEventListener("contextmenu", event => {
-        if (drag) event.preventDefault();
+        if (drag?.kind === "touch") event.preventDefault();
     });
-    carousel.addEventListener("scroll", syncTopicSelection, { passive: true });
+    carousel.addEventListener("scroll", () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(syncTopicSelection, 140);
+    }, { passive: true });
+    carousel.addEventListener("scrollend", syncTopicSelection);
 
     carousel.addEventListener("keydown", event => {
         const offset = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
@@ -839,7 +894,8 @@ export function mountStudyHome(root = document, service = null) {
         const previous = activeNumber;
         activeNumber = showTopic ? number : null;
         if (dialog.open) dialog.close();
-        endTopicDrag();
+        endTopicDrag(false);
+        clearTimeout(settleTimer);
         const exam = exams.fromHash(location.hash);
         const settings = /^#settings(?:(-profile)|-task-(\d+))?$/.exec(location.hash);
         const section = settings ? "settings" : exam || hash === "#exams" ? "exams" : hash === "#ranking" ? "ranking" : "tasks";
@@ -904,7 +960,8 @@ export function mountStudyHome(root = document, service = null) {
         close() {
             window.removeEventListener("hashchange", showPage);
             resizeCarousel.disconnect();
-            endTopicDrag();
+            endTopicDrag(false);
+            clearTimeout(settleTimer);
             if (dialog.open) dialog.close();
             exams.closeProblem();
         },
