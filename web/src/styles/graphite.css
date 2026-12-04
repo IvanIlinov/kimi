@@ -1,0 +1,16 @@
+:root {
+    --graphite-bg: #222220;
+    --graphite-surface: #2b2b29;
+    --graphite-control: linear-gradient(145deg, #353532, #282826);
+    --graphite-inset: #1c1c1a;
+    --graphite-page: radial-gradient(ellipse at 82% 4%, #343431, transparent 62%), var(--graphite-bg);
+    --graphite-ink: #f8f7ef;
+    --graphite-muted: #c3c1b9;
+    --graphite-edge: #ffffff29;
+    --graphite-yellow: #ffd400;
+    --graphite-on-yellow: #141106;
+    --graphite-shadow: 0 8px 20px -12px #000c;
+    --graphite-recess: inset 0 1px 3px #0007;
+    --graphite-card-radius: 20px;
+    --graphite-row-radius: 13px;
+}

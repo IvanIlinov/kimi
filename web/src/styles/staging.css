@@ -1,26 +1,21 @@
-@import "./glass.css";
+@import "./graphite.css";
 
 :root[data-theme="graphite"] {
-    color-scheme: light;
+    color-scheme: dark;
     --font-display: var(--font-ui);
-    --bg: #fff8df;
-    --surface: #fffcf0;
-    --surface-strong: #f6e7bc;
-    --border: var(--glass-edge);
-    --text: #302619;
-    --accent: #c4871b;
-    --warn: #975608;
-    --muted: #6a5940;
-    --on-accent: #4e310f;
-    --control-shape: inset(0 round 5px);
-    --graphite-raised: var(--glass-static-shadow);
-    --graphite-recessed: inset 0 2px 4px #a77a1920, 0 1px #ffffff88;
-    --graphite-accent: var(--glass-gold);
-    --graphite-accent-rim: inset 0 0 0 1px #fff3a058, inset 0 -2px #92700338, 0 0 11px #ffd40025;
+    --bg: var(--graphite-bg);
+    --surface: var(--graphite-surface);
+    --surface-strong: #353532;
+    --border: var(--graphite-edge);
+    --text: var(--graphite-ink);
+    --accent: var(--graphite-yellow);
+    --muted: var(--graphite-muted);
+    --on-accent: var(--graphite-on-yellow);
+    --control-shape: inset(0 round 999px);
 }
 
 [data-theme="graphite"] .arena-shell {
-    background: var(--glass-glow);
+    background: var(--graphite-page);
     --cap-drop: 0px;
 }
 
@@ -28,9 +23,9 @@
     --plate-extension: 0px;
     margin-inline-end: 0;
     border: 1px solid var(--border);
-    border-radius: 13px;
-    background: var(--glass-surface);
-    box-shadow: var(--graphite-raised);
+    border-radius: var(--graphite-card-radius);
+    background: var(--graphite-surface);
+    box-shadow: var(--graphite-shadow);
 }
 
 [data-theme="graphite"] .arena-shell :is(.card, .segmented, .tabbar)::before,
@@ -39,59 +34,63 @@
 }
 
 [data-theme="graphite"] .arena-shell :is(.student-identity, .leader, .task-entry, .admin-preview-actions) {
-    border-inline-start: 3px solid var(--accent);
     color: var(--text);
-    background: linear-gradient(110deg, #ffd40014, transparent 55%), var(--glass-surface);
+    background: radial-gradient(ellipse at 100% 0%, #ffd40021, transparent 57%), var(--graphite-surface);
 }
 
 [data-theme="graphite"] .leader :is(.label, .kpi span) { color: var(--muted); }
-[data-theme="graphite"] .student-identity .pill { background: var(--glass-inset); border-color: var(--border); }
+[data-theme="graphite"] .student-identity .pill { background: var(--graphite-inset); border-color: var(--border); }
 [data-theme="graphite"] .student-ring {
     width: clamp(65px, 19vw, 89px);
-    border: 1px solid #6f925b;
-    box-shadow: 0 5px 0 #111719, 0 8px 11px #080d1080, 0 0 10px #72ff2226;
+    border: 1px solid var(--border);
+    box-shadow: var(--graphite-shadow);
 }
 [data-theme="graphite"] .student-totals { padding: 6px; }
 [data-theme="graphite"] .student-totals .metric-tile {
     clip-path: none;
-    border-radius: 5px;
-    background: var(--glass-control);
-    box-shadow: var(--graphite-recessed);
+    border-radius: var(--graphite-row-radius);
+    background: var(--graphite-control);
+    box-shadow: var(--graphite-recess);
 }
 
 [data-theme="graphite"] :is(.chip, .tab, .topic-order-toggle, .arena-icon) {
-    border-radius: 5px;
+    border-radius: 999px;
     clip-path: none;
 }
 
 [data-theme="graphite"] :is(.chip:not(.danger), .tab, .topic-order-toggle) {
     border: 1px solid var(--border);
-    background: var(--glass-control);
-    box-shadow: var(--graphite-raised);
+    background: var(--graphite-control);
+    box-shadow: var(--graphite-shadow);
 }
 
 [data-theme="graphite"] :is(.chip.primary, .tab.active, .topic-order-toggle[aria-pressed="true"]),
 [data-theme="graphite"] :is(.chip.primary, .tab.active):not(:disabled):active {
     border-color: var(--accent);
     color: var(--on-accent);
-    background: var(--graphite-accent);
-    box-shadow: var(--graphite-accent-rim);
+    background: var(--accent);
+    box-shadow: var(--graphite-shadow);
 }
 
 [data-theme="graphite"] :is(.arena-shell .tabbar, .weekly-recap, .modal-dialog > .card) {
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: var(--graphite-shadow);
 }
 
 [data-theme="graphite"] .arena-shell .tabbar {
     margin: 0 var(--screen-gutter) calc(7px + env(safe-area-inset-bottom, 0px));
     padding: 5px;
+    border-radius: 999px;
+    background: #292927f5;
 }
 
 [data-theme="graphite"] .tabbar-tabs { width: 100%; gap: 4px; }
 [data-theme="graphite"] .tabbar .tab { flex: 1 1 0; min-width: 0; width: auto; }
-[data-theme="graphite"] .tabbar .tabbar-exit { flex: 0 0 var(--exit-width); }
+[data-theme="graphite"] .tabbar .tabbar-exit {
+    position: static;
+    flex: 0 0 42px;
+}
 [data-theme="graphite"] .tabbar-tabs::before { content: none; }
 [data-theme="graphite"] .tabbar :is(.tab[data-edge], .tabbar-exit) { clip-path: none; }
 [data-theme="graphite"] .tabbar .tab-label { color: inherit; }
@@ -103,17 +102,17 @@
 
 [data-theme="graphite"] .layout-topics .cell {
     border-color: var(--border);
-    border-radius: 5px;
+    border-radius: var(--graphite-row-radius);
     clip-path: none;
-    box-shadow: var(--graphite-raised);
+    box-shadow: var(--graphite-shadow);
 }
 [data-theme="graphite"] .layout-topics .cell::after { border-radius: 0; }
 
 [data-theme="graphite"] .ranking-scroll > :is(.row, .row-with-actions) {
     border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--glass-surface);
-    box-shadow: var(--graphite-raised);
+    border-radius: var(--graphite-row-radius);
+    background: var(--graphite-surface);
+    box-shadow: var(--graphite-shadow);
 }
 
 [data-theme="graphite"] .ranking-scroll > :is(.row, .row-with-actions)::before,
@@ -123,28 +122,28 @@
 [data-theme="graphite"] .ranking-scroll > .row-with-actions:has(.row[aria-current]) { border-color: #ffd4006b; }
 
 [data-theme="graphite"] :is(.row-right, .admin-lesson, .admin-input, .exam input, .modal-form input, .modal-form select) {
-    border-radius: 5px;
-    background: var(--glass-inset);
-    box-shadow: var(--graphite-recessed);
+    border-radius: var(--graphite-row-radius);
+    background: var(--graphite-inset);
+    box-shadow: var(--graphite-recess);
 }
 
 [data-theme="graphite"] .task-entry .label { color: var(--muted); }
 [data-theme="graphite"] .task-entry .warn { color: var(--warn); }
 [data-theme="graphite"] .task-entry .tasks-week {
-    background: var(--glass-inset);
-    box-shadow: var(--graphite-recessed);
+    background: var(--graphite-inset);
+    box-shadow: var(--graphite-recess);
 }
 [data-theme="graphite"] .arena-shell .layout-ranking { gap: 7px; }
 [data-theme="graphite"] .arena-shell .layout-ranking > :is(.leader, .list) { margin: 0; }
 [data-theme="graphite"] .layout-ranking .segmented button {
-    border-radius: 5px;
+    border-radius: 999px;
     clip-path: none;
 }
-[data-theme="graphite"] .layout-ranking .segmented button.on { background: var(--graphite-accent); }
+[data-theme="graphite"] .layout-ranking .segmented button.on { background: var(--accent); }
 
 [data-theme="graphite"] .weekly-recap {
-    background: var(--glass-surface);
-    box-shadow: var(--graphite-raised);
+    background: var(--graphite-surface);
+    box-shadow: var(--graphite-shadow);
 }
 
 .study-live {
@@ -156,3 +155,30 @@
 
 [data-theme="graphite"] .tab:not(.active) { color: var(--text); }
 [data-theme="graphite"] :is(.row-right, .admin-lesson) { color: var(--text); }
+
+
+[data-theme="graphite"] .arena-shell .layout-admin-home { gap: 9px; }
+[data-theme="graphite"] .layout-admin-home > :is(.card, .swipe-card) {
+    margin: 0;
+    padding: 13px;
+}
+[data-theme="graphite"] :is(.admin-lesson-metrics, .student-totals) .metric-tile {
+    clip-path: none;
+    border: 1px solid var(--border);
+    border-radius: var(--graphite-row-radius);
+    background: var(--graphite-control);
+}
+[data-theme="graphite"] .history-day {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--graphite-row-radius);
+    background: var(--graphite-inset);
+}
+[data-theme="graphite"] .arena-shell .label {
+    color: var(--muted);
+    letter-spacing: .035em;
+}
+[data-theme="graphite"] .arena-shell :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

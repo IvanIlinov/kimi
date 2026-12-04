@@ -1,22 +1,24 @@
+@import url("../../src/styles/graphite.css");
+
 :root[data-design="2"] {
     color-scheme: dark;
-    --ink: #f8f7ef;
+    --ink: var(--graphite-ink);
     --display: "Golos Text", system-ui, sans-serif;
-    --muted: #c3c1b9;
-    --yellow: #ffd400;
+    --muted: var(--graphite-muted);
+    --yellow: var(--graphite-yellow);
     --cream: var(--yellow);
-    --graphite: #222220;
-    --page-face: radial-gradient(ellipse at 82% 4%, #343431, transparent 62%), var(--graphite);
-    --surface: #2b2b29;
-    --control-face: linear-gradient(145deg, #353532, #282826);
-    --inset-face: #1c1c1a;
-    --line: #ffffff29;
+    --graphite: var(--graphite-bg);
+    --page-face: var(--graphite-page);
+    --surface: var(--graphite-surface);
+    --control-face: var(--graphite-control);
+    --inset-face: var(--graphite-inset);
+    --line: var(--graphite-edge);
     --meter-track: #55554f;
-    --raised: 0 8px 20px -12px #000c;
-    --recessed: inset 0 1px 3px #0007;
+    --raised: var(--graphite-shadow);
+    --recessed: var(--graphite-recess);
     --accent-face: var(--yellow);
     --accent-rim: 0 7px 16px -8px #000c;
-    --on-yellow: #141106;
+    --on-yellow: var(--graphite-on-yellow);
     --section-title: 660 clamp(23px, 6.6vw, 32px)/1.06 var(--display);
     color: var(--ink);
     background: var(--graphite);
@@ -142,16 +144,17 @@
 }
 
 [data-design="2"] :is(.topic-header, .ranking-heading, .exam-heading) {
-    padding: 13px 0;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--graphite-card-radius);
     color: var(--ink);
-    background: none;
-    box-shadow: none;
+    background: var(--control-face);
+    box-shadow: var(--raised);
 }
 [data-design="2"] :is(#ranking-page, #exams-page, #settings-page) > header {
+    min-height: 74px;
     margin-bottom: 12px;
+    background: radial-gradient(ellipse at 100% -30%, #ffd40026, transparent 59%), var(--control-face);
 }
 [data-design="2"] :is(.topic-header, .ranking-heading, .exam-heading) h1 {
     font: var(--section-title);
@@ -218,7 +221,25 @@
     background: var(--surface);
     box-shadow: var(--raised);
 }
-[data-design="2"] .ranking-player-own { border-color: #ffd40082; box-shadow: var(--raised); }
+[data-design="2"] .ranking-player-own { border-color: #ffd40082; }
+[data-design="2"] .ranking-summary {
+    grid-template-columns: 29px minmax(0, 1fr) auto 8px;
+    min-height: 50px;
+    padding-inline: 13px;
+}
+[data-design="2"] .ranking-place {
+    display: grid;
+    place-items: center;
+    min-width: 29px;
+    min-height: 29px;
+    border-radius: 9px;
+    background: var(--inset-face);
+    opacity: 1;
+}
+[data-design="2"] .ranking-player:first-child .ranking-place {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
 [data-design="2"] .ranking-player-own .ranking-name,
 [data-design="2"] .ranking-value { color: var(--yellow); }
 [data-design="2"] .ranking-profile { border-color: var(--line); background: var(--inset-face); box-shadow: var(--recessed); }
@@ -272,7 +293,7 @@
 @media (max-height: 620px) {
     [data-design="2"] #settings-page .settings-tabs { margin-bottom: 7px; }
     [data-design="2"] #settings-page .settings-tabs button { min-height: 30px; }
-    [data-design="2"] #settings-page .panel { gap: 5px; padding-block: 6px; }
+    [data-design="2"] #settings-page .panel { gap: 8px; padding-block: 10px; }
     [data-design="2"] .task-adjust button { min-height: 26px; }
     [data-design="2"] .score-control {
         grid-template-columns: auto minmax(0, 1fr);
@@ -299,7 +320,7 @@
 }
 
 [data-design="2"] :is(.panel, .ranking-player, dialog) {
-    border-radius: 20px;
+    border-radius: var(--graphite-card-radius);
 }
 [data-design="2"] .topic-picker {
     display: grid;
@@ -375,9 +396,12 @@
     to { background-position: 0% center; }
 }
 [data-design="2"] .topic-carousel [aria-current="true"] .topic-number-label { transform: rotate(9deg); }
+[data-design="2"] .topic-carousel .topic-choice:focus-visible {
+    outline: none;
+}
 [data-design="2"] .topic-carousel .topic-choice:focus-visible .topic-tile {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--yellow), 0 13px 19px -8px #000c;
 }
 [data-design="2"] .topic-navigation {
     display: flex;
@@ -434,18 +458,41 @@
 
 [data-design="2"] .topic-header {
     gap: 14px;
-    padding: 13px 0 18px;
+    padding: 14px;
 }
 [data-design="2"] .topic-number {
-    width: clamp(58px, 20vw, 88px);
-    border-radius: 24px;
-    font-size: clamp(34px, 12vw, 53px);
+    width: clamp(54px, 18vw, 76px);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #ffe373, var(--yellow) 70%);
+    font-size: clamp(30px, 11vw, 47px);
     font-weight: 650;
 }
 [data-design="2"] .topic-status-control { color: var(--ink); }
 [data-design="2"] :is(.task-list button, .exam-link, .exam-task) {
     min-height: 48px;
-    border-radius: 13px;
+    border-radius: var(--graphite-row-radius);
+}
+[data-design="2"] :is(.exam-list, .exam-problems, .task-list) { gap: 8px; }
+[data-design="2"] .exam-progress {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--graphite-row-radius);
+}
+[data-design="2"] .exam-task .exam-question h2 { font-weight: 650; }
+[data-design="2"] .settings-panel { gap: 12px; }
+[data-design="2"] .settings-panel label { gap: 5px; }
+[data-design="2"] :is(.settings-panel, .exam-answer) input:not([type="range"]) {
+    min-height: 40px;
+    border-radius: 10px;
+}
+[data-design="2"] :is(.settings-save, .exam-answer button) { min-height: 40px; }
+[data-design="2"] dialog { padding: clamp(16px, 5vw, 24px); }
+[data-design="2"] dialog::backdrop { background: #10100ec9; }
+[data-design="2"] .close { border-radius: 50%; }
+[data-design="2"] :is(.worked-example, .answer) {
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
 }
 [data-design="2"] .task-panel {
     padding-inline: 0;
