@@ -48,7 +48,15 @@ main {
     overflow: clip;
     border-radius: 26px;
 }
-.topic-preview, .topic-overview {
+.topic-preview, .topic-overview { position: absolute; inset: 0; }
+.topic-preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    background: inherit;
+}
+.topic-open { display: inline-flex; align-items: center; min-height: 36px; color: inherit; font-weight: 700; }
+.topic-overview {
     z-index: 1;
     display: grid;
     grid-template-rows: minmax(0, 1fr);
