@@ -39,7 +39,7 @@ main {
 #home { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 3.5vw, 21px); }
 .topic-picker {
     --topic-corner: radial-gradient(ellipse at 96% 2%, #fff093, #ffdb26 42%, var(--yellow) 74%, #bf9700);
-    --topic-content-height: clamp(226px, calc(34dvh + 58px), 382px);
+    --topic-content-height: clamp(266px, calc(26dvh + 92px), 332px);
     position: relative;
     isolation: isolate;
     container: topic-picker / size;
@@ -60,7 +60,7 @@ main {
     z-index: 1;
     display: grid;
     grid-template-rows: minmax(0, 1fr);
-    padding: 39px clamp(8px, 3.2vw, 15px) 10px;
+    padding: 39px clamp(7px, 2.7vw, 14px) 8px;
     color: #f7f5eb;
     background:
         radial-gradient(ellipse at 100% 0, #66604465, transparent 56%),
@@ -91,25 +91,28 @@ main {
 .topic-overview-grid {
     --tile-columns: 6;
     --tile-rows: 5;
-    --tile-gap: 3px;
+    --tile-gap: 4px;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     align-content: center;
     gap: var(--tile-gap);
     min-height: 0;
-    padding: 2px 3px 3px;
+    padding: 2px;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
-@container topic-picker (min-width: 320px) {
-    .topic-overview-grid { --tile-columns: 7; --tile-rows: 4; --tile-gap: 4px; }
+@container topic-picker (min-width: 325px) {
+    .topic-overview-grid { --tile-gap: 6px; }
 }
-@container topic-picker (min-width: 455px) {
+@container topic-picker (min-width: 425px) {
+    .topic-overview-grid { --tile-columns: 7; --tile-rows: 4; }
+}
+@container topic-picker (min-width: 525px) {
     .topic-overview-grid { --tile-columns: 9; --tile-rows: 3; }
 }
-@container topic-picker (max-height: 200px) {
+@container topic-picker (max-height: 250px) {
     .topic-overview-grid { align-content: start; }
 }
 .topic-overview-tile {
@@ -117,16 +120,16 @@ main {
     align-content: center;
     justify-items: center;
     flex: 0 0 calc((100% - (var(--tile-columns) - 1) * var(--tile-gap)) / var(--tile-columns));
-    height: 34px;
-    height: clamp(32px, calc((100cqh - 58px - (var(--tile-rows) - 1) * var(--tile-gap)) / var(--tile-rows)), 58px);
+    height: 44px;
+    height: clamp(39px, calc((100cqh - 54px - (var(--tile-rows) - 1) * var(--tile-gap)) / var(--tile-rows)), 51px);
     min-width: 0;
     padding: 2px 0;
     border: 1px solid #fff2c328;
-    border-radius: 9px;
-    background: linear-gradient(155deg, #494942, #292927 76%);
+    border-radius: 12px;
+    background: linear-gradient(155deg, #4b4b44, #30302d 78%);
     color: #f7f5eb;
     box-shadow: inset 0 1px #ffffff13, 0 2px 3px #0005;
-    font: 670 16px/1 var(--display);
+    font: 680 clamp(17px, 5vw, 21px)/1 var(--display);
     font-variant-numeric: tabular-nums;
 }
 .topic-overview-tile:hover { border-color: #ffe15a; }
