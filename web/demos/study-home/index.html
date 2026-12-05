@@ -22,24 +22,27 @@
 <main>
     <section id="home">
         <section class="topic-picker" id="topic-picker" aria-label="Выбор задания">
-            <div class="topic-visual">
-                <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
-                <div class="topic-fast-preview" aria-hidden="true"><span id="topic-fast-number"></span></div>
+            <div class="topic-preview" id="topic-preview">
+                <div class="topic-visual">
+                    <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
+                    <div class="topic-fast-preview" aria-hidden="true"><span id="topic-fast-number"></span></div>
+                </div>
+                <div class="topic-selection">
+                    <h1 id="selected-topic-title"></h1>
+                    <span id="selected-topic-status"></span>
+                    <a class="topic-open" id="selected-topic-link" href="#task-1">Открыть задание <span aria-hidden="true">↗</span></a>
+                </div>
             </div>
-            <div class="topic-selection">
-                <h1 id="selected-topic-title"></h1>
-                <span id="selected-topic-status"></span>
-                <a class="topic-open" id="selected-topic-link" href="#task-1">Открыть задание <span aria-hidden="true">↗</span></a>
-            </div>
-            <nav class="topic-rail" id="topic-rail" aria-label="Быстрый переход к заданию"></nav>
             <section class="topic-overview" id="topic-overview" aria-labelledby="topic-overview-title" hidden>
-                <h2 id="topic-overview-title">Все задания</h2>
+                <header class="topic-overview-header">
+                    <div class="topic-overview-copy">
+                        <h2 id="topic-overview-title">Выбор задания</h2>
+                        <span id="topic-overview-caption"></span>
+                    </div>
+                    <button type="button" class="topic-overview-close" id="topic-overview-close" aria-label="Вернуться к карточке"></button>
+                </header>
                 <div class="topic-overview-grid" id="topic-overview-grid" role="group" aria-labelledby="topic-overview-title"></div>
             </section>
-            <button type="button" class="topic-view-toggle" id="topic-view-toggle" aria-controls="topic-overview" aria-expanded="false">
-                <span class="topic-view-icon" aria-hidden="true"></span>
-                <span id="topic-view-label">Все 27</span>
-            </button>
             <span class="topic-sweep" id="topic-sweep" aria-hidden="true" hidden></span>
         </section>
 

@@ -83,13 +83,13 @@ export function mountStudyHome(root = document, service = null) {
 
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
-    const topicRail = byId("topic-rail");
     const topicPicker = byId("topic-picker");
     const topicOverview = byId("topic-overview");
     const topicOverviewGrid = byId("topic-overview-grid");
-    const topicViewToggle = byId("topic-view-toggle");
+    const topicOverviewClose = byId("topic-overview-close");
+    const topicOverviewCaption = byId("topic-overview-caption");
     const topicSweep = byId("topic-sweep");
-    const topicPreview = [carousel.parentElement, byId("selected-topic-title").parentElement, topicRail];
+    const topicPreview = byId("topic-preview");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -235,7 +235,8 @@ export function mountStudyHome(root = document, service = null) {
     function updateChoice(choice, number, status) {
         const tile = choice.firstElementChild;
         updateTile(tile, number, status);
-        choice.setAttribute("aria-label", tile.getAttribute("aria-label"));
+        const label = `Выбрать задание. №${number} · ${catalog[number].title}`;
+        choice.setAttribute("aria-label", hasProfile ? `${label}. ${statuses[status]}` : label);
     }
 
     function updateOverviewTile(button, number, status) {
@@ -248,9 +249,8 @@ export function mountStudyHome(root = document, service = null) {
 
     let markedTopic;
     let choiceWidth = 0;
-    let automaticRailLeft;
 
-    function markSelection(number, { syncRail = true } = {}) {
+    function markSelection(number) {
         selectedTopic = number;
         if (markedTopic !== number) {
             const neighbors = [number - 1, number, number + 1];
@@ -258,45 +258,24 @@ export function mountStudyHome(root = document, service = null) {
             for (const topic of new Set(neighbors)) {
                 const choice = topicTrack.children[topic - 1];
                 if (!choice) continue;
-                if (topic === number) choice.setAttribute("aria-current", "true");
-                else choice.removeAttribute("aria-current");
+                if (topic === number) {
+                    choice.setAttribute("aria-current", "true");
+                    choice.setAttribute("aria-expanded", "false");
+                } else {
+                    choice.removeAttribute("aria-current");
+                    choice.removeAttribute("aria-expanded");
+                }
                 choice.toggleAttribute("data-nearby", Math.abs(topic - number) === 1);
                 choice.tabIndex = topic === number ? 0 : -1;
             }
             if (markedTopic !== undefined) {
-                topicRail.children[markedTopic - 1].removeAttribute("aria-current");
                 topicOverviewGrid.children[markedTopic - 1].removeAttribute("aria-current");
             }
-            topicRail.children[number - 1].setAttribute("aria-current", "true");
             topicOverviewGrid.children[number - 1].setAttribute("aria-current", "true");
             markedTopic = number;
         }
-        if (syncRail) alignRail();
         showSelectedTopic();
     }
-
-    function alignRail() {
-        const max = topicRail.scrollWidth - topicRail.clientWidth;
-        if (!max) return;
-        // Match the endpoints of the strip to the first and last tasks.
-        topicRail.scrollLeft = max * (selectedTopic - 1) / (topicStatuses.length - 1);
-        automaticRailLeft = topicRail.scrollLeft;
-    }
-
-    topicRail.addEventListener("scroll", () => {
-        if (byId("home").hidden || !topicOverview.hidden || topicRail.scrollLeft === automaticRailLeft) return;
-        automaticRailLeft = undefined;
-        const max = topicRail.scrollWidth - topicRail.clientWidth;
-        if (!max) return;
-        const position = Math.max(0, Math.min(1, topicRail.scrollLeft / max));
-        const number = 1 + Math.round(position * (topicStatuses.length - 1));
-        if (number === selectedTopic) return;
-
-        endTopicDrag(false);
-        clearTopicSwipe();
-        markSelection(number, { syncRail: false });
-        centerChoice(number);
-    }, { passive: true });
 
     function installHorizontalRail(rail) {
         rail.addEventListener("wheel", event => {
@@ -346,8 +325,6 @@ export function mountStudyHome(root = document, service = null) {
         rail.addEventListener("dragstart", event => event.preventDefault());
     }
 
-    installHorizontalRail(topicRail);
-
     function measureCarousel() {
         choiceWidth = topicTrack.firstElementChild.getBoundingClientRect().width;
         if (choiceWidth) {
@@ -372,20 +349,17 @@ export function mountStudyHome(root = document, service = null) {
         const label = document.createElement("span");
         label.className = "topic-number-label";
         label.textContent = number;
-        tile.append(label);
+        const menu = document.createElement("span");
+        menu.className = "topic-number-menu";
+        tile.append(label, menu);
         choice.append(tile);
+        choice.setAttribute("aria-controls", "topic-overview");
         updateChoice(choice, number, status);
         choice.addEventListener("click", () => {
-            if (number === selectedTopic) location.hash = `#task-${number}`;
-            else centerChoice(number, matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+            if (number === selectedTopic) void switchTopicView(true);
+            else centerChoice(number, reducedMotion.matches ? "instant" : "smooth");
         });
         topicTrack.append(choice);
-
-        const link = document.createElement("a");
-        link.href = `#task-${number}`;
-        link.textContent = number;
-        link.setAttribute("aria-label", `Задание ${number}`);
-        topicRail.append(link);
 
         const tileButton = document.createElement("button");
         tileButton.type = "button";
@@ -393,6 +367,10 @@ export function mountStudyHome(root = document, service = null) {
         tileButton.tabIndex = -1;
         updateOverviewTile(tileButton, number, status);
         tileButton.addEventListener("click", () => void switchTopicView(false, number));
+        tileButton.addEventListener("focus", () => showOverviewCaption(number));
+        tileButton.addEventListener("pointerenter", event => {
+            if (event.pointerType === "mouse") showOverviewCaption(number);
+        });
         topicOverviewGrid.append(tileButton);
     }
 
@@ -674,14 +652,17 @@ export function mountStudyHome(root = document, service = null) {
         tile.focus({ preventScroll });
     }
 
+    function showOverviewCaption(number) {
+        topicOverviewCaption.textContent = `№${number} · ${catalog[number].title}`;
+    }
+
     function setTopicView(expanded) {
         topicOverview.hidden = !expanded;
-        for (const panel of topicPreview) panel.hidden = expanded;
-        topicViewToggle.setAttribute("aria-expanded", String(expanded));
-        byId("topic-view-label").textContent = expanded ? "Свернуть" : `Все ${topicStatuses.length}`;
+        topicOverview.inert = false;
+        topicPreview.hidden = expanded;
+        topicPreview.inert = false;
+        topicTrack.children[selectedTopic - 1].setAttribute("aria-expanded", String(expanded));
         if (!expanded && !byId("home").hidden) {
-            byId("home").scrollTop = 0;
-            markSelection(selectedTopic);
             measureCarousel();
             centerChoice(selectedTopic);
         }
@@ -694,58 +675,61 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     async function switchTopicView(expanded, number) {
-        if (expanded === !topicOverview.hidden || topicTurn?.length === 1) return;
-        if (topicTurn) cancelTopicTurn();
+        if (topicTurn || expanded === !topicOverview.hidden) return;
         endTopicDrag(false);
         clearTopicSwipe();
         clearTimeout(settleTimer);
 
+        if (number !== undefined) markSelection(number);
         const commit = () => {
-            if (number !== undefined) markSelection(number, { syncRail: false });
             setTopicView(expanded);
-            if (expanded) {
-                focusOverviewTile(selectedTopic - 1, true);
-            } else {
-                const link = byId("selected-topic-link");
-                const focusTarget = number === undefined ? topicViewToggle
-                    : link.getClientRects().length ? link : topicTrack.children[selectedTopic - 1];
-                focusTarget.focus({ preventScroll: true });
-            }
+            if (expanded) focusOverviewTile(selectedTopic - 1, true);
+            else topicTrack.children[selectedTopic - 1].focus({ preventScroll: true });
         };
         if (reducedMotion.matches || typeof topicSweep.animate !== "function") {
             commit();
             return;
         }
 
-        const origin = "ellipse(0% 0% at 100% 0%)";
-        const cover = "ellipse(152% 176% at 100% 0%)";
-        const timing = { duration: 175, easing: "cubic-bezier(.45,.04,.22,1)", fill: "forwards" };
-        const fromHeight = topicPicker.offsetHeight;
+        topicPreview.hidden = false;
+        topicPreview.inert = true;
+        topicOverview.hidden = false;
+        topicOverview.inert = true;
+        if (expanded) {
+            topicOverviewGrid.scrollTop = 0;
+            showOverviewCaption(selectedTopic);
+        } else {
+            measureCarousel();
+            centerChoice(selectedTopic);
+        }
+
+        // The fold and the reveal follow the same diagonal across both faces.
+        const { width, height } = topicPicker.getBoundingClientRect();
+        const angle = Math.atan2(height, width);
+        const edge = offset => ({
+            clipPath: `polygon(${offset - 100}% -100%, 320% -100%, 320% 200%, ${offset + 200}% 200%)`,
+        });
+        const fold = offset => ({
+            transform: `translate(${width * (offset / 100 - 1)}px, ${-height}px) rotate(${angle}rad)`,
+        });
+        const start = expanded ? 115 : -115;
+        const end = -start;
+        const timing = { duration: 380, easing: "cubic-bezier(.58,.04,.22,1)", fill: "both" };
         topicSweep.hidden = false;
-        const sweepIn = topicSweep.animate([{ clipPath: origin }, { clipPath: cover }], timing);
-        const turn = [sweepIn];
+        const turn = [
+            topicOverview.animate([edge(start), edge(end)], timing),
+            topicSweep.animate([fold(start), fold(end)], timing),
+        ];
         topicTurn = turn;
-        await sweepIn.finished.catch(() => {});
+        await Promise.allSettled(turn.map(animation => animation.finished));
         if (topicTurn !== turn) return;
 
         commit();
-        const toHeight = topicPicker.offsetHeight;
-        if (fromHeight !== toHeight) {
-            turn.push(topicPicker.animate(
-                [{ height: `${fromHeight}px` }, { height: `${toHeight}px` }],
-                { duration: 285, easing: "cubic-bezier(.22,.75,.22,1)" },
-            ));
-        }
-        const sweepOut = topicSweep.animate(
-            [{ clipPath: cover }, { clipPath: origin }],
-            { ...timing, duration: 285, easing: "cubic-bezier(.16,.76,.32,1)" },
-        );
-        turn.push(sweepOut);
-        await sweepOut.finished.catch(() => {});
-        if (topicTurn === turn) cancelTopicTurn();
+        cancelTopicTurn();
     }
 
-    topicViewToggle.addEventListener("click", () => void switchTopicView(topicOverview.hidden));
+    topicOverviewClose.addEventListener("click", () => void switchTopicView(false));
+    topicOverviewGrid.addEventListener("pointerleave", () => showOverviewCaption(selectedTopic));
     topicPicker.addEventListener("keydown", event => {
         if (event.key === "Escape" && !topicOverview.hidden) {
             event.preventDefault();
@@ -757,7 +741,7 @@ export function mountStudyHome(root = document, service = null) {
         if (!tile) return;
         const children = [...topicOverviewGrid.children];
         const index = children.indexOf(tile);
-        const columns = getComputedStyle(topicOverviewGrid).gridTemplateColumns.split(" ").length;
+        const columns = Number(getComputedStyle(topicOverviewGrid).getPropertyValue("--tile-columns"));
         const positions = {
             ArrowLeft: index - 1, ArrowRight: index + 1,
             ArrowUp: index - columns, ArrowDown: index + columns,
