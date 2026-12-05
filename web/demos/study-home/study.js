@@ -87,7 +87,6 @@ export function mountStudyHome(root = document, service = null) {
     const topicOverview = byId("topic-overview");
     const topicOverviewGrid = byId("topic-overview-grid");
     const topicOverviewClose = byId("topic-overview-close");
-    const topicOverviewCaption = byId("topic-overview-caption");
     const topicSweep = byId("topic-sweep");
     const topicPreview = byId("topic-preview");
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
@@ -244,7 +243,6 @@ export function mountStudyHome(root = document, service = null) {
         button.title = label;
         button.setAttribute("aria-label", hasProfile ? `${label}. ${statuses[status]}` : label);
         button.textContent = number;
-        if (hasProfile) button.append(statusMeter(status));
     }
 
     let markedTopic;
@@ -367,10 +365,6 @@ export function mountStudyHome(root = document, service = null) {
         tileButton.tabIndex = -1;
         updateOverviewTile(tileButton, number, status);
         tileButton.addEventListener("click", () => void switchTopicView(false, number));
-        tileButton.addEventListener("focus", () => showOverviewCaption(number));
-        tileButton.addEventListener("pointerenter", event => {
-            if (event.pointerType === "mouse") showOverviewCaption(number);
-        });
         topicOverviewGrid.append(tileButton);
     }
 
@@ -652,10 +646,6 @@ export function mountStudyHome(root = document, service = null) {
         tile.focus({ preventScroll });
     }
 
-    function showOverviewCaption(number) {
-        topicOverviewCaption.textContent = `№${number} · ${catalog[number].title}`;
-    }
-
     function setTopicView(expanded) {
         topicOverview.hidden = !expanded;
         topicOverview.inert = false;
@@ -697,7 +687,6 @@ export function mountStudyHome(root = document, service = null) {
         topicOverview.inert = true;
         if (expanded) {
             topicOverviewGrid.scrollTop = 0;
-            showOverviewCaption(selectedTopic);
         } else {
             measureCarousel();
             centerChoice(selectedTopic);
@@ -729,7 +718,6 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     topicOverviewClose.addEventListener("click", () => void switchTopicView(false));
-    topicOverviewGrid.addEventListener("pointerleave", () => showOverviewCaption(selectedTopic));
     topicPicker.addEventListener("keydown", event => {
         if (event.key === "Escape" && !topicOverview.hidden) {
             event.preventDefault();

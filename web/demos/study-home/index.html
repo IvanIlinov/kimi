@@ -33,15 +33,9 @@
                     <a class="topic-open" id="selected-topic-link" href="#task-1">Открыть задание <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
-            <section class="topic-overview" id="topic-overview" aria-labelledby="topic-overview-title" hidden>
-                <header class="topic-overview-header">
-                    <div class="topic-overview-copy">
-                        <h2 id="topic-overview-title">Выбор задания</h2>
-                        <span id="topic-overview-caption"></span>
-                    </div>
-                    <button type="button" class="topic-overview-close" id="topic-overview-close" aria-label="Вернуться к карточке"></button>
-                </header>
-                <div class="topic-overview-grid" id="topic-overview-grid" role="group" aria-labelledby="topic-overview-title"></div>
+            <section class="topic-overview" id="topic-overview" aria-label="Выбор задания" hidden>
+                <button type="button" class="topic-overview-close" id="topic-overview-close" aria-label="Вернуться к карточке"></button>
+                <div class="topic-overview-grid" id="topic-overview-grid" role="group" aria-label="Номера заданий"></div>
             </section>
             <span class="topic-sweep" id="topic-sweep" aria-hidden="true" hidden></span>
         </section>
@@ -66,7 +60,7 @@
             <div class="weekly-chart" id="weekly-chart" role="progressbar" aria-label="Решено задач за неделю" aria-valuemin="0"></div>
         </section>
 
-        <a class="exam-shortcut" href="#exams">
+        <a class="exam-shortcut" href="#exams" hidden>
             <span class="heading-art exam-shortcut-art" data-art="papers" aria-hidden="true"><span></span></span>
             <span class="exam-shortcut-copy">
                 <strong>Пробники</strong>
