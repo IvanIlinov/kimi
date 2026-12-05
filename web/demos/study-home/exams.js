@@ -1,13 +1,14 @@
+import { checkTaskAnswer, configureTaskFile, configureTaskInput } from "./task-ui.js";
+
 const levels = { easy: "Простой", medium: "Средний", hard: "Сложный" };
 const formats = {
-    official: "официальный формат",
+    ege: "авторский вариант по формату ЕГЭ 2027",
     standard: "стандарт",
     extended: "расширенный",
 };
-const variants = [
-    { id: "demo", title: "Демоверсия", level: "easy", format: "official", tasks: { 5: [0], 8: [0] } },
-    { id: "main", title: "Основная волна", level: "medium", format: "official", tasks: { 5: [1], 8: [1] } },
-    { id: "retake", title: "Пересдача", level: "hard", format: "official", tasks: { 5: [2], 8: [2] } },
+const shortVariants = [
+    { id: "main", title: "Тренировка №5 и №8", level: "medium", format: "standard", tasks: { 5: [1], 8: [1] } },
+    { id: "retake", title: "Повторение №5 и №8", level: "hard", format: "standard", tasks: { 5: [2], 8: [2] } },
     { id: "standard-easy", title: "Разминка", level: "easy", format: "standard", tasks: { 5: [0], 8: [0] } },
     { id: "standard-medium", title: "Тренировочный вариант", level: "medium", format: "standard", tasks: { 5: [2], 8: [1] } },
     { id: "standard-hard", title: "Контрольный вариант", level: "hard", format: "standard", tasks: { 5: [1], 8: [2] } },
@@ -26,27 +27,44 @@ function element(tag, content, className) {
     return item;
 }
 
+function scoreAnswer(task, value, maxPoints) {
+    if (checkTaskAnswer(task, value)) return maxPoints;
+    if (maxPoints === 1) return 0;
+
+    const input = value.trim().split(/\s+/);
+    const [first, second] = task.answer.split(" ");
+    const [a, b] = input;
+    return input.length <= 2 && (a === first || b === second || (a === second && b === first)) ? 1 : 0;
+}
+
 export function createExams(catalog, root = document) {
     const byId = id => root.querySelector(`#${id}`);
     const formatButtons = [...root.querySelectorAll("[data-format]")];
     const filters = [...root.querySelectorAll("[data-level]")];
     const dialog = byId("exam-problem");
-    const answer = byId("exam-answer");
+    const answerForm = byId("exam-answer-form");
     const feedback = byId("exam-feedback");
-    const solved = new Map();
+    const scores = new Map();
+    const variants = [{
+        id: "demo", title: "Полный пробник ЕГЭ 2027", format: "ege",
+        tasks: Object.fromEntries(Object.entries(catalog).map(([number, entry]) => [number, [entry.tasks.indexOf(entry.examTask)]])),
+    }, ...shortVariants];
     let activeProblem = null;
 
-    let format = "official";
+    let format = "ege";
     let level = "all";
 
     function renderLists() {
         const list = byId("exam-results");
-        const matches = variants.filter(item => item.format === format && (level === "all" || item.level === level));
+        byId("exam-levels").hidden = format === "ege";
+        const matches = variants.filter(item => item.format === format && (format === "ege" || level === "all" || item.level === level));
         list.replaceChildren();
 
         for (const variant of matches) {
             const tasks = totalTasks(variant);
-            const progress = solved.get(variant.id)?.size ?? 0;
+            const marks = [...(scores.get(variant.id)?.values() ?? [])];
+            const points = marks.reduce((sum, mark) => sum + mark.points, 0);
+            const progress = marks.filter(mark => mark.points === mark.maxPoints).length;
             const questions = Object.keys(variant.tasks).length;
             const questionLabel = plural(questions, ["задание", "задания", "заданий"]);
             const meta = variant.format !== "extended"
@@ -55,8 +73,12 @@ export function createExams(catalog, root = document) {
             const link = element("a", "", "exam-link");
             link.href = `#exam-${variant.id}`;
             const copy = element("div", "", "exam-copy");
-            copy.append(element("strong", variant.title), element("small", progress ? `${meta} · решено ${progress}/${tasks}` : meta));
-            link.append(copy, element("span", levels[variant.level], "exam-difficulty"));
+            const detail = variant.format === "ege"
+                ? `${meta} · ${points}/29 баллов`
+                : progress ? `${meta} · решено ${progress}/${tasks}` : meta;
+            copy.append(element("strong", variant.title), element("small", detail));
+            link.append(copy);
+            if (variant.level) link.append(element("span", levels[variant.level], "exam-difficulty"));
             list.append(link);
         }
 
@@ -83,12 +105,19 @@ export function createExams(catalog, root = document) {
     function show(variant, focus = true) {
         const title = byId("exam-title");
         title.textContent = variant.title;
-        byId("exam-summary").textContent = `${levels[variant.level]} · ${formats[variant.format]} · тренировочный вариант`;
-        const done = solved.get(variant.id) ?? new Set();
-        byId("exam-progress-label").textContent = `Решено ${done.size} из ${totalTasks(variant)}`;
+        const fullExam = variant.format === "ege";
+        byId("exam-summary").textContent = fullExam
+            ? "Авторский вариант по формату ЕГЭ 2027 · 235 минут"
+            : `${levels[variant.level]} · ${formats[variant.format]} · тренировочный вариант`;
+        const marks = scores.get(variant.id) ?? new Map();
+        const points = [...marks.values()].reduce((sum, mark) => sum + mark.points, 0);
         const bar = byId("exam-progress-bar");
-        bar.max = totalTasks(variant);
-        bar.value = done.size;
+        byId("exam-progress-label").textContent = fullExam
+            ? `Первичные баллы: ${points} из 29`
+            : `Решено ${points} из ${totalTasks(variant)}`;
+        bar.setAttribute("aria-label", fullExam ? "Первичные баллы" : "Решено задач");
+        bar.max = fullExam ? 29 : totalTasks(variant);
+        bar.value = points;
 
         const list = byId("exam-problems");
         list.replaceChildren();
@@ -102,13 +131,17 @@ export function createExams(catalog, root = document) {
                 const button = element("button", "", "exam-task");
                 button.type = "button";
                 button.dataset.problem = key;
-                button.append(element("strong", task.title), element("small", done.has(key) ? "Решено" : task.type));
+                const maxPoints = fullExam && Number(number) >= 26 ? 2 : 1;
+                const mark = marks.get(key)?.points ?? 0;
+                const status = mark === maxPoints ? "Решено" : mark ? `${mark}/${maxPoints} балла` : task.type;
+                button.append(element("strong", task.title), element("small", status));
                 button.addEventListener("click", () => {
-                    activeProblem = { variant, key, task };
-                    answer.value = "";
+                    const answer = configureTaskInput(answerForm, task);
+                    activeProblem = { variant, key, task, maxPoints, answer };
                     feedback.textContent = "";
                     byId("exam-problem-title").textContent = task.title;
                     byId("exam-problem-text").textContent = task.text;
+                    configureTaskFile(byId("exam-problem-file"), task.file);
                     dialog.showModal();
                 });
                 section.append(button);
@@ -125,19 +158,21 @@ export function createExams(catalog, root = document) {
         if (location.hash === `#exam-${variant.id}`) root.querySelector(`[data-problem="${key}"]`)?.focus();
     });
 
-    byId("exam-answer-form").addEventListener("submit", event => {
+    answerForm.addEventListener("submit", event => {
         event.preventDefault();
         if (!activeProblem) return;
-        const { variant, key, task } = activeProblem;
-        if (answer.value.trim() !== task.answer.split(" ")[0]) {
+        const { variant, key, task, maxPoints, answer } = activeProblem;
+        const points = scoreAnswer(task, answer.value, maxPoints);
+        if (!points) {
             feedback.textContent = "Пока неверно. Попробуй ещё раз.";
             return;
         }
 
-        const done = solved.get(variant.id) ?? new Set();
-        done.add(key);
-        solved.set(variant.id, done);
-        feedback.textContent = "Верно!";
+        const marks = scores.get(variant.id) ?? new Map();
+        const previous = marks.get(key)?.points ?? 0;
+        marks.set(key, { points: Math.max(previous, points), maxPoints });
+        scores.set(variant.id, marks);
+        feedback.textContent = points === maxPoints ? "Верно!" : "Ответ засчитан частично: 1 из 2 баллов.";
         show(variant, false);
         renderLists();
     });

@@ -1,9 +1,11 @@
+import { checkTaskAnswer, configureTaskFile, configureTaskInput } from "./task-ui.js";
 import { createExams } from "./exams.js";
 import { topic11 } from "./topic-11.js";
+import { extendCatalog, sourcePractice } from "./practice-catalog.js";
 
-const catalog = {
+const catalog = extendCatalog({
     5: {
-        title: "Алгоритмы и числа",
+        title: "Алгоритмы",
         cheat: [["Приписать 0", "N → 2N"], ["Приписать 1", "N → 2N + 1"], ["k разрядов", "N → N × 2ᵏ + S; S — значение приписанного блока"]],
         lesson: [["Исходное число", "N = 6; приписываем 01"], ["Дописываем 0", "6 × 2 = 12"], ["Дописываем 1", "12 × 2 + 1 = 25"]],
         tasks: [
@@ -22,8 +24,8 @@ const catalog = {
             { type: "Числа", title: "Число без повторений", text: "Сколько трёхзначных чисел можно составить из цифр 0, 1, 2, 3 без повторения цифр?", answer: "18", solution: [["Первая цифра", "3 варианта: 1, 2, 3"], ["Следующие", "3 варианта, затем 2"], ["Всего", "3 × 3 × 2 = 18"]] },
         ],
     },
-    11: topic11,
-};
+    11: { ...topic11, title: "Текст", tasks: [sourcePractice, ...topic11.tasks] },
+});
 
 const statuses = ["Не изучено", "В изучении", "Изучено", "Закреплено"];
 
@@ -52,6 +54,7 @@ export function mountStudyHome(root = document, service = null) {
         }
     }
     const profile = service ? { ...service.profile } : { ...initialProfile };
+    const hasProfile = !service || !!service.profile;
     if (typeof saved?.profile?.name === "string" && saved.profile.name.trim()) profile.name = saved.profile.name;
     if (/^\d{4}-\d{2}-\d{2}$/.test(saved?.profile?.start) && Number.isFinite(Date.parse(saved.profile.start))) {
         profile.start = saved.profile.start;
@@ -81,6 +84,12 @@ export function mountStudyHome(root = document, service = null) {
     const carousel = byId("topics");
     const topicTrack = carousel.firstElementChild;
     const topicRail = byId("topic-rail");
+    const topicPicker = byId("topic-picker");
+    const topicOverview = byId("topic-overview");
+    const topicOverviewGrid = byId("topic-overview-grid");
+    const topicViewToggle = byId("topic-view-toggle");
+    const topicSweep = byId("topic-sweep");
+    const topicPreview = [carousel.parentElement, byId("selected-topic-title").parentElement, topicRail];
     const showWeeklyTarget = Boolean(service) || document.documentElement.dataset.design === "2";
     const dialog = byId("problem");
     const exams = createExams(catalog, root);
@@ -102,15 +111,23 @@ export function mountStudyHome(root = document, service = null) {
             for (const [index, lesson] of entry.lessons.entries()) {
                 const example = document.createElement("details");
                 const title = document.createElement("summary");
-                const prompt = document.createElement("p");
                 example.className = "worked-example";
                 example.open = index === 0;
                 title.textContent = lesson.title;
+                const prompt = document.createElement("p");
+                prompt.className = "task-condition";
                 prompt.textContent = lesson.prompt;
-                example.append(title, prompt, formulaChain(lesson.steps));
+                example.append(title, prompt);
+                if (lesson.file) {
+                    const download = document.createElement("a");
+                    download.className = "task-file";
+                    configureTaskFile(download, lesson.file);
+                    example.append(download);
+                }
+                example.append(formulaChain(lesson.steps));
                 content.append(example);
             }
-            appendWorkedPractice(content, entry.workedExamples);
+            if (entry.workedExamples?.length) appendWorkedPractice(content, entry.workedExamples);
             return;
         }
         if (kind === "cheat" && entry.cheatSections) {
@@ -221,6 +238,14 @@ export function mountStudyHome(root = document, service = null) {
         choice.setAttribute("aria-label", tile.getAttribute("aria-label"));
     }
 
+    function updateOverviewTile(button, number, status) {
+        const label = `№${number} · ${catalog[number].title}`;
+        button.title = label;
+        button.setAttribute("aria-label", hasProfile ? `${label}. ${statuses[status]}` : label);
+        button.textContent = number;
+        if (hasProfile) button.append(statusMeter(status));
+    }
+
     let markedTopic;
     let choiceWidth = 0;
     let automaticRailLeft;
@@ -238,8 +263,12 @@ export function mountStudyHome(root = document, service = null) {
                 choice.toggleAttribute("data-nearby", Math.abs(topic - number) === 1);
                 choice.tabIndex = topic === number ? 0 : -1;
             }
-            if (markedTopic !== undefined) topicRail.children[markedTopic - 1].removeAttribute("aria-current");
+            if (markedTopic !== undefined) {
+                topicRail.children[markedTopic - 1].removeAttribute("aria-current");
+                topicOverviewGrid.children[markedTopic - 1].removeAttribute("aria-current");
+            }
             topicRail.children[number - 1].setAttribute("aria-current", "true");
+            topicOverviewGrid.children[number - 1].setAttribute("aria-current", "true");
             markedTopic = number;
         }
         if (syncRail) alignRail();
@@ -255,7 +284,7 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     topicRail.addEventListener("scroll", () => {
-        if (byId("home").hidden || topicRail.scrollLeft === automaticRailLeft) return;
+        if (byId("home").hidden || !topicOverview.hidden || topicRail.scrollLeft === automaticRailLeft) return;
         automaticRailLeft = undefined;
         const max = topicRail.scrollWidth - topicRail.clientWidth;
         if (!max) return;
@@ -357,6 +386,14 @@ export function mountStudyHome(root = document, service = null) {
         link.textContent = number;
         link.setAttribute("aria-label", `Задание ${number}`);
         topicRail.append(link);
+
+        const tileButton = document.createElement("button");
+        tileButton.type = "button";
+        tileButton.className = "topic-overview-tile";
+        tileButton.tabIndex = -1;
+        updateOverviewTile(tileButton, number, status);
+        tileButton.addEventListener("click", () => void switchTopicView(false, number));
+        topicOverviewGrid.append(tileButton);
     }
 
     function topicAtScroll(left) {
@@ -374,7 +411,7 @@ export function mountStudyHome(root = document, service = null) {
 
     function syncTopicSelection() {
         clearTimeout(settleTimer);
-        if (!choiceWidth || drag?.fast || drag?.scrolling || flingFrame !== undefined || byId("home").hidden) return;
+        if (!choiceWidth || drag?.fast || drag?.scrolling || flingFrame !== undefined || byId("home").hidden || !topicOverview.hidden) return;
         const number = topicAtScroll(carousel.scrollLeft);
         if (number !== selectedTopic) markSelection(number);
     }
@@ -628,6 +665,109 @@ export function mountStudyHome(root = document, service = null) {
     });
     resizeCarousel.observe(carousel);
 
+    let topicTurn;
+
+    function focusOverviewTile(index, preventScroll = false) {
+        for (const tile of topicOverviewGrid.children) tile.tabIndex = -1;
+        const tile = topicOverviewGrid.children[index];
+        tile.tabIndex = 0;
+        tile.focus({ preventScroll });
+    }
+
+    function setTopicView(expanded) {
+        topicOverview.hidden = !expanded;
+        for (const panel of topicPreview) panel.hidden = expanded;
+        topicViewToggle.setAttribute("aria-expanded", String(expanded));
+        byId("topic-view-label").textContent = expanded ? "Свернуть" : `Все ${topicStatuses.length}`;
+        if (!expanded && !byId("home").hidden) {
+            byId("home").scrollTop = 0;
+            markSelection(selectedTopic);
+            measureCarousel();
+            centerChoice(selectedTopic);
+        }
+    }
+
+    function cancelTopicTurn() {
+        for (const animation of topicTurn ?? []) animation.cancel();
+        topicTurn = undefined;
+        topicSweep.hidden = true;
+    }
+
+    async function switchTopicView(expanded, number) {
+        if (expanded === !topicOverview.hidden || topicTurn?.length === 1) return;
+        if (topicTurn) cancelTopicTurn();
+        endTopicDrag(false);
+        clearTopicSwipe();
+        clearTimeout(settleTimer);
+
+        const commit = () => {
+            if (number !== undefined) markSelection(number, { syncRail: false });
+            setTopicView(expanded);
+            if (expanded) {
+                focusOverviewTile(selectedTopic - 1, true);
+            } else {
+                const link = byId("selected-topic-link");
+                const focusTarget = number === undefined ? topicViewToggle
+                    : link.getClientRects().length ? link : topicTrack.children[selectedTopic - 1];
+                focusTarget.focus({ preventScroll: true });
+            }
+        };
+        if (reducedMotion.matches || typeof topicSweep.animate !== "function") {
+            commit();
+            return;
+        }
+
+        const origin = "ellipse(0% 0% at 100% 0%)";
+        const cover = "ellipse(152% 176% at 100% 0%)";
+        const timing = { duration: 175, easing: "cubic-bezier(.45,.04,.22,1)", fill: "forwards" };
+        const fromHeight = topicPicker.offsetHeight;
+        topicSweep.hidden = false;
+        const sweepIn = topicSweep.animate([{ clipPath: origin }, { clipPath: cover }], timing);
+        const turn = [sweepIn];
+        topicTurn = turn;
+        await sweepIn.finished.catch(() => {});
+        if (topicTurn !== turn) return;
+
+        commit();
+        const toHeight = topicPicker.offsetHeight;
+        if (fromHeight !== toHeight) {
+            turn.push(topicPicker.animate(
+                [{ height: `${fromHeight}px` }, { height: `${toHeight}px` }],
+                { duration: 285, easing: "cubic-bezier(.22,.75,.22,1)" },
+            ));
+        }
+        const sweepOut = topicSweep.animate(
+            [{ clipPath: cover }, { clipPath: origin }],
+            { ...timing, duration: 285, easing: "cubic-bezier(.16,.76,.32,1)" },
+        );
+        turn.push(sweepOut);
+        await sweepOut.finished.catch(() => {});
+        if (topicTurn === turn) cancelTopicTurn();
+    }
+
+    topicViewToggle.addEventListener("click", () => void switchTopicView(topicOverview.hidden));
+    topicPicker.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !topicOverview.hidden) {
+            event.preventDefault();
+            void switchTopicView(false);
+        }
+    });
+    topicOverviewGrid.addEventListener("keydown", event => {
+        const tile = event.target.closest(".topic-overview-tile");
+        if (!tile) return;
+        const children = [...topicOverviewGrid.children];
+        const index = children.indexOf(tile);
+        const columns = getComputedStyle(topicOverviewGrid).gridTemplateColumns.split(" ").length;
+        const positions = {
+            ArrowLeft: index - 1, ArrowRight: index + 1,
+            ArrowUp: index - columns, ArrowDown: index + columns,
+            Home: 0, End: children.length - 1,
+        };
+        if (!Object.hasOwn(positions, event.key)) return;
+        event.preventDefault();
+        focusOverviewTile(Math.max(0, Math.min(children.length - 1, positions[event.key])));
+    });
+
     const profileForm = byId("profile-settings");
     const progressForm = byId("progress-settings");
     const settingsGrid = byId("settings-topic");
@@ -642,7 +782,6 @@ export function mountStudyHome(root = document, service = null) {
     let rankingRequest = 0;
     let pendingWrite = false;
     const canEdit = !service || service.canEdit;
-    const hasProfile = !service || !!service.profile;
     let rankingPeriod = "global";
 
     function rankingElement(tag, text, className) {
@@ -895,6 +1034,7 @@ export function mountStudyHome(root = document, service = null) {
             topicStatuses.splice(0, topicStatuses.length, ...result.statuses);
             for (const [index, status] of topicStatuses.entries()) {
                 updateChoice(topicTrack.children[index], index + 1, status);
+                updateOverviewTile(topicOverviewGrid.children[index], index + 1, status);
                 updateSettingsTile(settingsGrid.children[index], index + 1, status);
             }
             updateProfile();
@@ -1015,6 +1155,7 @@ export function mountStudyHome(root = document, service = null) {
         const status = (topicStatuses[index] + 1) % statuses.length;
         topicStatuses[index] = status;
         updateChoice(topicTrack.children[index], number, status);
+        updateOverviewTile(topicOverviewGrid.children[index], number, status);
         updateSettingsTile(settingsGrid.children[index], number, status);
         updateProfile();
         updateTopicStatus();
@@ -1062,7 +1203,6 @@ export function mountStudyHome(root = document, service = null) {
         scoreInput.disabled = !canEdit;
         for (const control of progressForm.querySelectorAll("button")) control.disabled = !canEdit;
         byId("settings-page").querySelector("header").after(service.settingsActions);
-        byId("exams-page").querySelector("header p").textContent = "Короткие тренировочные варианты";
     }
 
     function showSettings(number, profileTab) {
@@ -1076,14 +1216,13 @@ export function mountStudyHome(root = document, service = null) {
     }
 
     const practiceForm = byId("practice-answer-form");
-    const practiceAnswer = byId("practice-answer");
+    let practiceAnswer;
     const practiceFeedback = byId("practice-feedback");
     let practiceTask;
 
     practiceForm.addEventListener("submit", event => {
         event.preventDefault();
-        const value = practiceAnswer.value.trim();
-        const correct = /^[0-9]+$/.test(value) && Number(value) === Number(practiceTask.answer);
+        const correct = checkTaskAnswer(practiceTask, practiceAnswer.value);
         practiceFeedback.textContent = correct ? "Верно!" : "Пока неверно. Попробуй ещё раз.";
     });
 
@@ -1098,16 +1237,18 @@ export function mountStudyHome(root = document, service = null) {
         const solution = byId("problem-solution");
         solution.open = false;
         byId("problem-explanation").replaceChildren(formulaChain(task.solution));
-        practiceForm.hidden = !task.encoding;
-        practiceAnswer.value = "";
+        configureTaskFile(byId("problem-file"), task.file);
+        practiceAnswer = configureTaskInput(practiceForm, task);
+        practiceForm.hidden = false;
         practiceFeedback.textContent = "";
         dialog.showModal();
     }
 
     installHorizontalRail(byId("types"));
 
-    function renderTasks(tasks) {
-        const options = ["Все", ...new Set(tasks.map(task => task.type))];
+    function renderTasks(entry) {
+        const { tasks, examTask } = entry;
+        const options = ["Все", "Формат ЕГЭ", ...new Set(tasks.map(task => task.type))];
         const types = byId("types");
         types.replaceChildren();
 
@@ -1119,7 +1260,7 @@ export function mountStudyHome(root = document, service = null) {
             button.addEventListener("click", () => {
                 activeType = type;
                 for (const item of types.children) item.setAttribute("aria-pressed", String(item === button));
-                showTasks(tasks);
+                showTasks(activeType === "Формат ЕГЭ" ? [examTask] : tasks);
             });
             types.append(button);
         }
@@ -1130,7 +1271,7 @@ export function mountStudyHome(root = document, service = null) {
         const list = byId("task-list");
         list.replaceChildren();
         for (const task of tasks) {
-            if (activeType !== "Все" && task.type !== activeType) continue;
+            if (activeType !== "Все" && activeType !== "Формат ЕГЭ" && task.type !== activeType) continue;
             const button = document.createElement("button");
             const title = document.createElement("strong");
             const type = document.createElement("small");
@@ -1163,6 +1304,10 @@ export function mountStudyHome(root = document, service = null) {
         byId("exams-page").hidden = section !== "exams" || !!exam;
         byId("exam-page").hidden = !exam;
         byId("home").hidden = showTopic || section !== "tasks";
+        if (byId("home").hidden) {
+            cancelTopicTurn();
+            if (!topicOverview.hidden) setTopicView(false);
+        }
         exams.closeProblem();
         for (const link of all(".dock a")) {
             if (link.dataset.section === section) link.setAttribute("aria-current", "page");
@@ -1183,7 +1328,7 @@ export function mountStudyHome(root = document, service = null) {
             byId("topic-title").textContent = entry?.title ?? `Задание ${number}`;
             activeType = "Все";
             if (entry) {
-                renderTasks(entry.tasks);
+                renderTasks(entry);
             } else {
                 byId("types").replaceChildren();
                 byId("task-list").textContent = "Материалы для этого задания ещё готовятся.";
@@ -1217,6 +1362,7 @@ export function mountStudyHome(root = document, service = null) {
     return {
         close() {
             window.removeEventListener("hashchange", showPage);
+            cancelTopicTurn();
             resizeCarousel.disconnect();
             endTopicDrag(false);
             clearTopicSwipe();
@@ -1229,6 +1375,7 @@ export function mountStudyHome(root = document, service = null) {
             if (dialog.open) dialog.close();
             else if (materialDialog.open) materialDialog.close();
             else if (byId("exam-problem").open) exams.closeProblem();
+            else if (!topicOverview.hidden) void switchTopicView(false);
             else if (/^#task-/.test(location.hash)) location.hash = "#tasks";
             else if (/^#exam-/.test(location.hash)) location.hash = "#exams";
             else if (/^#settings-task-/.test(location.hash)) location.hash = "#settings";

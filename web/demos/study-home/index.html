@@ -21,7 +21,7 @@
 <body>
 <main>
     <section id="home">
-        <section class="topic-picker" aria-label="Выбор задания">
+        <section class="topic-picker" id="topic-picker" aria-label="Выбор задания">
             <div class="topic-visual">
                 <div class="topic-carousel" id="topics"><div class="topic-track"></div></div>
                 <div class="topic-fast-preview" aria-hidden="true"><span id="topic-fast-number"></span></div>
@@ -32,6 +32,15 @@
                 <a class="topic-open" id="selected-topic-link" href="#task-1">Открыть задание <span aria-hidden="true">↗</span></a>
             </div>
             <nav class="topic-rail" id="topic-rail" aria-label="Быстрый переход к заданию"></nav>
+            <section class="topic-overview" id="topic-overview" aria-labelledby="topic-overview-title" hidden>
+                <h2 id="topic-overview-title">Все задания</h2>
+                <div class="topic-overview-grid" id="topic-overview-grid" role="group" aria-labelledby="topic-overview-title"></div>
+            </section>
+            <button type="button" class="topic-view-toggle" id="topic-view-toggle" aria-controls="topic-overview" aria-expanded="false">
+                <span class="topic-view-icon" aria-hidden="true"></span>
+                <span id="topic-view-label">Все 27</span>
+            </button>
+            <span class="topic-sweep" id="topic-sweep" aria-hidden="true" hidden></span>
         </section>
 
         <section class="panel weekly-target" id="weekly-target" aria-labelledby="weekly-target-title" hidden>
@@ -99,14 +108,14 @@
     </section>
     <section id="exams-page" hidden>
         <header class="exam-heading section-heading"><span class="heading-art" data-art="papers" aria-hidden="true"><span></span></span><div><h1 tabindex="-1">Пробники</h1><p>Информатика</p></div></header>
-        <div class="exam-levels" role="group" aria-label="Сложность пробника">
+        <div id="exam-levels" class="exam-levels" role="group" aria-label="Сложность пробника">
             <button type="button" data-level="all" aria-pressed="true">Все</button>
             <button type="button" data-level="easy" aria-pressed="false">Простые</button>
             <button type="button" data-level="medium" aria-pressed="false">Средние</button>
             <button type="button" data-level="hard" aria-pressed="false">Сложные</button>
         </div>
         <div class="section-tabs" role="group" aria-label="Формат пробников">
-            <button type="button" data-format="official" aria-pressed="true">Официальные</button>
+            <button type="button" data-format="ege" aria-pressed="true">ЕГЭ 2027</button>
             <button type="button" data-format="standard" aria-pressed="false">Стандарт</button>
             <button type="button" data-format="extended" aria-pressed="false">Расширенные</button>
         </div>
@@ -188,11 +197,12 @@
 <dialog id="problem" aria-labelledby="problem-title">
     <form method="dialog"><button type="submit" class="close" aria-label="Закрыть">×</button></form>
     <h2 id="problem-title"></h2>
-    <p id="problem-text"></p>
+    <p id="problem-text" class="task-condition"></p>
+    <a id="problem-file" class="task-file" hidden></a>
     <p id="problem-encoding" hidden></p>
     <form id="practice-answer-form" class="exam-answer" hidden>
         <label for="practice-answer">Ответ</label>
-        <div><input id="practice-answer" inputmode="numeric" required placeholder="Введи число"><button type="submit">Проверить</button></div>
+        <div><input id="practice-answer" inputmode="numeric" required placeholder="Введи число"><textarea id="practice-answer-rows" rows="3" hidden disabled></textarea><button type="submit">Проверить</button></div>
         <p id="practice-feedback" role="status"></p>
     </form>
     <details class="answer" id="problem-answer-panel"><summary>Показать ответ</summary><p id="problem-answer"></p></details>
@@ -201,10 +211,11 @@
 <dialog id="exam-problem" aria-labelledby="exam-problem-title">
     <form method="dialog"><button type="submit" class="close" aria-label="Закрыть">×</button></form>
     <h2 id="exam-problem-title"></h2>
-    <p id="exam-problem-text"></p>
+    <p id="exam-problem-text" class="task-condition"></p>
+    <a id="exam-problem-file" class="task-file" hidden></a>
     <form id="exam-answer-form" class="exam-answer">
         <label for="exam-answer">Ответ</label>
-        <div><input id="exam-answer" inputmode="numeric" required placeholder="Введи число"><button type="submit">Проверить</button></div>
+        <div><input id="exam-answer" inputmode="numeric" required placeholder="Введи число"><textarea id="exam-answer-rows" rows="3" hidden disabled></textarea><button type="submit">Проверить</button></div>
         <p id="exam-feedback" role="status"></p>
     </form>
 </dialog>
