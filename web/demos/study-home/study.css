@@ -61,11 +61,11 @@ main {
     display: grid;
     grid-template-rows: minmax(0, 1fr);
     padding: 38px clamp(8px, 3.1vw, 15px) 9px;
-    color: #24211a;
+    color: var(--ink);
     background:
-        radial-gradient(ellipse at 82% 0, #fff8df 6%, transparent 70%),
-        linear-gradient(160deg, #f8edcb, #f1e0ad);
-    box-shadow: inset 0 0 0 1px #fff9e2;
+        radial-gradient(ellipse at 94% 0, #ffdb2620, transparent 56%),
+        linear-gradient(144deg, #343431, #252523 78%);
+    box-shadow: inset 0 1px #ffffff12;
 }
 .topic-overview-close {
     position: absolute;
@@ -104,7 +104,7 @@ main {
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: #9e8557 transparent;
+    scrollbar-color: #65655b transparent;
 }
 @container topic-picker (min-width: 425px) {
     .topic-overview-grid { --tile-columns: 7; --tile-rows: 4; }
@@ -126,10 +126,10 @@ main {
     min-width: 0;
     padding: 0 0 2px;
     border: 0;
-    border-block-end: 1px solid #6f56253a;
+    border-block-end: 1px solid #f7f5e523;
     border-radius: 0;
     background: transparent;
-    color: #262219;
+    color: #f7f5eb;
     font: 680 clamp(19px, 5.7vw, 24px)/1 var(--display);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -146,13 +146,13 @@ main {
     transform: translate(-50%, calc(-50% - 1px));
     content: "";
 }
-.topic-overview-tile:active::before { background: #d3af643b; }
-.topic-overview-tile:focus-visible { outline: 2px solid #5f4b24; outline-offset: -2px; border-radius: 8px; }
+.topic-overview-tile:active::before { background: #ffffff19; }
+.topic-overview-tile:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; border-radius: 8px; }
 @media (hover: hover) {
-    .topic-overview-tile:hover::before { background: #d5b16b47; }
+    .topic-overview-tile:hover::before { background: #ffffff10; }
 }
-.topic-overview-tile[aria-current="true"] { color: #ffe478; }
-.topic-overview-tile[aria-current="true"]::before { background: #28251c; }
+.topic-overview-tile[aria-current="true"] { color: var(--on-yellow, #211c12); }
+.topic-overview-tile[aria-current="true"]::before { background: var(--yellow); }
 .topic-sweep {
     position: absolute;
     z-index: 2;
