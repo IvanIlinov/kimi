@@ -141,6 +141,8 @@ main {
     .topic-overview-grid { align-content: start; }
 }
 .topic-overview-tile {
+    --topic-digit-ink: #eae5d5;
+    --topic-digit-face: linear-gradient(180deg, #fffdf0 16%, #f4efdf 49%, #ded7c3 55%, #ece5d2 90%);
     position: relative;
     isolation: isolate;
     display: grid;
@@ -153,11 +155,25 @@ main {
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: #f7f5eb;
-    font: 640 clamp(19px, 5.7vw, 24px)/1 var(--display);
+    color: var(--topic-digit-ink);
+    font: 660 clamp(19px, 5.7vw, 24px)/1 var(--display);
     font-variant-numeric: tabular-nums;
     letter-spacing: -.025em;
     cursor: pointer;
+}
+.topic-overview-number {
+    display: block;
+    padding: 1px 2px 2px;
+    text-shadow: 0 1px #11110e, 0 2px 3px #0006;
+}
+@supports (background-clip: text) {
+    .topic-overview-number {
+        background: var(--topic-digit-face);
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+        filter: drop-shadow(0 1px 0 #11110e) drop-shadow(0 2px 2px #0005);
+    }
 }
 .topic-overview-tile::before {
     position: absolute;
@@ -177,6 +193,8 @@ main {
     .topic-overview-tile:hover::before { background: #ffffff10; }
 }
 .topic-overview-tile[aria-current="true"] {
+    --topic-digit-ink: #fff1bd;
+    --topic-digit-face: linear-gradient(180deg, #fff9db 15%, #fff1be 49%, #e9d594 55%, #fff0bc 89%);
     font-weight: 700;
 }
 .topic-overview-tile[aria-current="true"]::before {

@@ -242,7 +242,6 @@ export function mountStudyHome(root = document, service = null) {
         const label = `№${number} · ${catalog[number].title}`;
         button.title = label;
         button.setAttribute("aria-label", hasProfile ? `${label}. ${statuses[status]}` : label);
-        button.textContent = number;
     }
 
     let markedTopic;
@@ -363,6 +362,11 @@ export function mountStudyHome(root = document, service = null) {
         tileButton.type = "button";
         tileButton.className = "topic-overview-tile";
         tileButton.tabIndex = -1;
+        const numeral = document.createElement("span");
+        numeral.className = "topic-overview-number";
+        numeral.setAttribute("aria-hidden", "true");
+        numeral.textContent = number;
+        tileButton.append(numeral);
         updateOverviewTile(tileButton, number, status);
         tileButton.addEventListener("click", () => void switchTopicView(false, number));
         topicOverviewGrid.append(tileButton);
