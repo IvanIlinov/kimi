@@ -1,151 +1,140 @@
-import { useState } from 'preact/hooks';
-import { topic11 } from '../../demos/study-home/topic-11.js';
-import '../styles/study-site.css';
+import {useEffect,useState} from 'preact/hooks';
+import {checkTaskAnswer} from '../../demos/study-home/task-ui.js';
+import {byId,key,record,restore,route,topics} from '../study/model';
 
-const { tasks, workedExamples, cheatSections } = topic11;
-const base = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '') + '/api/study/';
-const localKey = 'kimi.practice.11.v1';
-type State = { name?: string; solved: number[]; correct?: boolean };
-function local(): State {
-    try {
-        const ids = JSON.parse(localStorage.getItem(localKey) || '[]');
-        if (Array.isArray(ids)) return { solved: tasks.flatMap((t, i) => ids.includes(t.id) ? [i] : []) };
-    } catch { /* Storage may be disabled in a private browser. */ }
-    return { solved: [] };
-}
-function next(solved: number[]) {
-    return Math.max(0, tasks.findIndex((_, i) => !solved.includes(i)));
-}
-function Steps({ rows }: { rows: string[][] }) {
-    return <ol>{rows.map(([question, formula, note]) => <li>
-        <b>{question}</b><div>{formula}</div>{note && <small>{note}</small>}
-    </li>)}</ol>;
-}
+import {Icon,Timer,Practice} from '../study/widgets';
+import {Tests,Results} from '../study/exam';
+import {Today,Library,Topic,Stats,Review} from '../study/screens';
+import '../styles/workspace.css';
 
-export function StudySite() {
-    const [state, setState] = useState(local);
-    const [index, setIndex] = useState(() => next(state.solved));
-    const [token, setToken] = useState('');
-    const [login, setLogin] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    const [tab, setTab] = useState(0);
-    const [answer, setAnswer] = useState('');
-    const [correct, setCorrect] = useState<boolean>();
-    const task = tasks[index];
-    const total = state.solved.length;
-    const complete = total === tasks.length;
+type Account={studentId:number; name:string; token:string; completed:string[]; results?:boolean[]};
+const endpoint=(import.meta.env.VITE_API_URL??'').replace(/\/$/,'')+'/api/study/';
+const nav=[['home','Сегодня'],['library','Задания'],['review','Повторение'],['tests','Пробники'],['stats','Прогресс'],['account','Профиль']] as const;
+const sessionKey='kimi.study.session';
+function storedToken(){
+    try{return sessionStorage.getItem(sessionKey)||''}catch{return ''}
+}
+async function request(action:string,body:object,token=''):Promise<Account>{
+    const res=await fetch(endpoint+action,{method:'POST',signal:AbortSignal.timeout(15000),headers:{
+        'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})
+    },body:JSON.stringify(body)});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Ошибка сервера');
+    return data;
+}
+const errorText=(e:unknown)=>e instanceof Error&&e.name==='Error'?e.message:'Нет связи с сервером. Повторите попытку.';
+function path(){return location.hash.slice(1)||'home'}
+function go(dest:string){location.hash=dest}
 
-    function choose(i: number) {
-        setIndex(i);
-        setTab(0);
-        setAnswer('');
-        setCorrect(undefined);
-        setError('');
+export function StudySite(){
+    const [page,setPage]=useState(path);
+    const [account,setAccount]=useState<Account|null>(null);
+    const [d,setData]=useState(()=>restore(0));
+    const [error,setError]=useState('');
+    const [warning,warn]=useState(false);
+    const [busy,setBusy]=useState(false);
+    const [loading,setLoading]=useState(()=>!!storedToken());
+    const [name,id]=page.split('/');
+    const selected=({task:'library',topic:'library',result:'tests'} as Record<string,string>)[name]??name;
+    const task=byId.get(id);
+    const report=d.reports.find(r=>r.date===Number(id));
+    function save(){
+        try{localStorage.setItem(key(account?.studentId??0),JSON.stringify(d))}catch{warn(true)}
+        setData({...d});
     }
-    function reset() {
-        const data = local();
-        setToken('');
-        setState(data);
-        choose(next(data.solved));
+    function enter(a:Account|null){
+        try{
+            if(a)sessionStorage.setItem(sessionKey,a.token);
+            else sessionStorage.removeItem(sessionKey);
+        }catch{warn(true)}
+        const data=restore(a?.studentId??0);
+        if(a)data.solved=a.completed;
+        setAccount(a);setData(data);
     }
-    async function request(action: string, body = {}) {
-        const response = await fetch(base + action, {
-            method: 'POST', signal: AbortSignal.timeout(12000),
-            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-            body: JSON.stringify(body),
+    useEffect(()=>{
+        const token=storedToken();
+        if(token)void request('state',{},token).then(a=>enter({...a,token})).catch(e=>{
+            enter(null);setError(errorText(e));
+        }).finally(()=>setLoading(false));
+        function change(){setPage(path());document.querySelector('.kw')?.scrollTo(0,0)}
+        window.addEventListener('hashchange',change);
+        return ()=>window.removeEventListener('hashchange',change);
+    },[]);
+    useEffect(()=>{
+        if(task&&name==='task'&&!loading){d.last=task.id;save()}
+    },[page,loading,account]);
+    async function perform<T,>(fn:()=>Promise<T>){
+        if(busy)return;
+        setBusy(true);setError('');
+        try{return await fn()}catch(e){setError(errorText(e))}finally{setBusy(false)}
+    }
+    async function grade(entries:{taskId:string;answer:string}[]){
+        const result=account?await request('answer',{entries},account.token):null;
+        const answers=result?.results??entries.map(e=>checkTaskAnswer(byId.get(e.taskId)!,e.answer));
+        if(result)d.solved=result.completed;
+        entries.forEach((v,j)=>record(d,v.taskId,answers[j],Date.now()));
+        return answers;
+    }
+    async function finish(){
+        const run=d.run;
+        if(!run)return;
+        await perform(async()=>{
+            const answers=await grade(run.ids.map(taskId=>({taskId,answer:run.answers[taskId]??''})));
+            const date=Date.now();
+            d.reports.unshift({...run,date,right:run.ids.filter((_,i)=>answers[i])});
+            delete d.run;
+            save();go('result/'+date);
         });
-        const data = await response.json();
-        if (!response.ok) {
-            if (token && [401, 403].includes(response.status)) reset();
-            throw new Error(data.error || 'Ошибка сервера');
-        }
-        return data;
     }
-    async function run(fn: () => Promise<void>) {
-        if (busy) return;
-        setBusy(true);
-        setError('');
-        try { await fn(); }
-        catch (e) { setError(e instanceof Error && e.name === 'Error' ? e.message : 'Нет связи с сервером. Попробуйте ещё раз.'); }
-        finally { setBusy(false); }
-    }
-    async function check() {
-        if (token) {
-            const result: State = await request('answer', { n: index, answer });
-            setState(result);
-            setCorrect(result.correct);
-        } else {
-            const ok = answer.trim() === task.answer;
-            setCorrect(ok);
-            if (ok && !state.solved.includes(index)) {
-                const solved = [...state.solved, index];
-                setState({ solved });
-                try { localStorage.setItem(localKey, JSON.stringify(solved.map(i => tasks[i].id))); }
-                catch { setError('Браузер запретил сохранение. Результат доступен до закрытия страницы.'); }
-            }
-        }
-    }
-
-    return <div class="ks"><main>
-        <header><strong><i>K</i> Kimi</strong><span>ЕГЭ · Информатика</span>
-            <button disabled={busy} onClick={() => token ? run(async () => {
-                try { await request('logout'); } finally { reset(); }
-            }) : setLogin(!login)}>{token ? 'Выйти' : login ? 'Закрыть' : 'Войти'}</button>
-        </header>
-        {login && <form class="ks-login" onSubmit={e => {
-            e.preventDefault();
-            const code = String(new FormData(e.currentTarget).get('code'));
-            void run(async () => {
-                const result = await request('login', { code });
-                setToken(result.token);
-                setState(result);
-                choose(next(result.solved));
-                setLogin(false);
-            });
-        }}>
-            <b>Синхронизация с Telegram</b>
-            <p>Отправьте /site <a href="https://t.me/rin_progress_bot" target="_blank" rel="noopener noreferrer">тестовому боту</a> в личном чате. Код действует 5 минут. После обновления страницы нужно войти заново. Локальные решения хранятся отдельно.</p>
-            <input name="code" aria-label="Одноразовый код" placeholder="Одноразовый код" required autoComplete="off" disabled={busy}/>
-            <button class="ks-action" disabled={busy}>Подключить</button>
-        </form>}
-        {error && <p role="alert">{error}</p>}
-        <section class="ks-hero"><b>ЗАДАНИЕ 11</b><h1>{topic11.title}</h1>
-            <span>{tasks.length} задач · {workedExamples.length} примеров с разбором</span>
-            <svg viewBox="0 0 240 120" aria-hidden="true">{[0,1].map(n =>
-                <g transform={`translate(${n*86+26} 8) skewX(-12)`}>{['011','111','011','011','011','011','1111'].map((row,y) =>
-                    row.split('').map((v,x) => v==='1' && <rect x={x*15} y={y*15} width="13" height="13" rx="3" opacity={1-y*.09}/>))}</g>)}</svg>
-        </section>
-        <div class="ks-columns">
-            <section class="ks-work">
-                <nav>{['Практика','Разборы','Шпаргалка'].map((title,i) =>
-                    <button disabled={busy} aria-pressed={tab===i} onClick={() => setTab(i)}>{title}</button>)}</nav>
-                {tab===0 ? <article key={index}>
-                    <small>Задача {index+1} из {tasks.length}  ·  {task.type}</small>
-                    <h2>{task.title}</h2><p>{task.text}</p>
-                    <form onSubmit={e => { e.preventDefault(); void run(check); }}>
-                        <input required inputMode="numeric" pattern="[0-9]+" aria-label="Ответ" placeholder="Ваш ответ" value={answer}
-                            disabled={busy} onInput={e => { setAnswer(e.currentTarget.value); setCorrect(undefined); }}/>
-                        <button class="ks-action" disabled={busy}>Проверить</button>
-                    </form>
-                    <div aria-live="polite">{correct !== undefined && <p class={correct ? 'ks-ok' : 'ks-warn'}>
-                        {correct ? complete ? 'Верно! Решены все задачи.' : 'Верно! Задача решена.' : 'Пока неверно. Проверьте единицы и округление.'}
-                    </p>}</div>
-                    <details><summary>Показать решение</summary><Steps rows={task.solution}/><b>Ответ — {task.answer}</b></details>
-                    <button class="ks-next" disabled={busy} onClick={() => choose(correct && !complete ? next(state.solved) : (index+1)%tasks.length)}>
-                        {correct && !complete ? 'К нерешённой задаче' : index===tasks.length-1 ? 'К первой задаче' : 'Следующая задача'} →</button>
-                </article> : tab===1 ? workedExamples.map(item => <details key={item.title}>
-                    <summary>{item.title}</summary><p>{item.text}</p><Steps rows={item.solution}/><b>Ответ — {item.answer}</b>
-                </details>) : cheatSections.map(section => <details key={section.title} open>
-                    <summary>{section.title}</summary><Steps rows={section.steps}/></details>)}
+    function profile(){
+        return <><h1>Профиль</h1><div class="split">
+            <section class="box"><div class="tag">{account?'Ученик':'Локальный режим'}</div>
+            <h2>{account?.name??'Занимайтесь без регистрации'}</h2>
+            <p>{account?'Решённые задачи из банка учитываются в профиле Telegram.':'Сейчас прогресс хранится только в этом браузере. Для синхронизации отправьте /site в личный чат с '}
+                {!account&&<a href="https://t.me/rin_progress_bot" target="_blank" rel="noopener noreferrer">тестовым ботом</a>}</p>
+            {account?<button class="secondary" disabled={busy} onClick={()=>perform(async()=>{
+                try{await request('logout',{},account.token)}finally{enter(null)}
+            })}>Выйти из аккаунта</button>:<form onSubmit={e=>{
+                e.preventDefault();const code=String(new FormData(e.currentTarget).get('code'));
+                void perform(async()=>{enter(await request('login',{code}));go('home')});
+            }}><label for="code">Одноразовый код ученика · 5 минут</label>
+                <div class="inputrow"><input id="code" name="code" required autoComplete="off"/><button class="primary" disabled={busy}>Войти</button></div></form>}
+            <p>Локальные решения и профиль хранятся отдельно. Черновики, попытки, расписание повторений и история работ остаются в этом браузере для выбранного профиля.</p>
             </section>
-            <aside><b>{state.name || 'Мой прогресс'}</b><h2>{total} <small>из {tasks.length} решено</small></h2>
-                <progress value={total} max={tasks.length}/>
-                <div class="ks-grid">{tasks.map((t,i) => <button title={t.title} disabled={busy} aria-current={index===i && tab===0}
-                    aria-label={`Задача ${i+1}${state.solved.includes(i) ? ', решена' : ''}`}
-                    class={state.solved.includes(i) ? 'ks-done' : ''} onClick={() => choose(i)}>{i+1}</button>)}</div>
-                <small>{token ? 'Результаты сохраняются в профиле Kimi. Повторное решение не увеличивает счётчик.' : 'Прогресс сохраняется в этом браузере. Войдите до начала практики, чтобы учитывать задачи в Telegram.'}</small>
-            </aside>
-        </div>
+            <section class="box"><h2>Дневная цель</h2><p>Сколько разных задач хотите решать за день?</p>
+                <div class="pills">{[3,5,8,12,20].map(v=><button aria-pressed={v===d.goal} onClick={()=>{d.goal=v;save()}}>{v}</button>)}</div>
+                <a href="#home">Открыть план →</a>
+                <h3>Мои черновики</h3>{Object.entries(d.notes).filter(([id,text])=>text.trim()&&byId.has(id)).map(([id])=>
+                <a class="taskline" href={'#task/'+id}>{byId.get(id)?.title} →</a>)}
+                {!Object.values(d.notes).some(n=>n.trim())&&<p>Записи к задачам появятся здесь.</p>}
+            </section></div></>;
+    }
+    function content(){
+        if(loading)return <p>Открываем профиль…</p>;
+        if(name==='account')return profile();
+        if(name==='tests')return <Tests d={d} save={save} busy={busy} finish={finish}/>;
+        if(name==='result'&&report)return <Results report={report}/>;
+        if(d.run)return <section class="box"><h2>Работа ещё идёт</h2><p>До сдачи работы практика и разборы закрыты. Ответы сохранены, таймер продолжает идти.</p><a class="primary" href="#tests">Вернуться к работе</a></section>;
+        if(name==='library')return <Library d={d}/>;
+        if(name==='review')return <Review d={d}/>;
+        if(name==='stats')return <Stats d={d}/>;
+        if(name==='topic'&&topics.includes(Number(id)))return <Topic key={id} n={Number(id)} d={d}/>;
+        if(name==='task'&&task)return <Practice key={id} t={task} d={d} save={save} busy={busy}
+            next={route(d,Date.now()).plan.find(t=>t!==task)}
+            submit={answer=>perform(async()=>{const [ok]=await grade([{taskId:id,answer}]);save();return ok})}/>;
+        return <Today d={d}/>;
+    }
+    return <div class="kw"><header><div class="bar">
+        <a class="logo" href="#home"><b>K</b>Kimi</a>
+        <nav>{nav.map(([dest,label])=><a href={'#'+dest} aria-current={selected===dest?'page':undefined}><Icon id={dest}/>{label}</a>)}</nav>
+        <Timer/>
+    </div></header>
+    <main>
+        <div class="spread context"><span class="tag">ЕГЭ · Информатика</span>
+        <a href="#account">{account?.name??'Войти'} <Icon id="account"/></a></div>
+        {warning&&<p role="alert">Браузер ограничил сохранение. Данные могут потеряться после закрытия.</p>}
+        {error&&<div class="spread notice amber" role="alert">{error}<button onClick={()=>setError('')}>Закрыть</button></div>}
+        {busy&&<small role="status">Обмен с сервером…</small>}
+        {content()}
     </main></div>;
 }

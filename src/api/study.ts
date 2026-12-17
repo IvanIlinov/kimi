@@ -1,3 +1,5 @@
+import { exercises } from '../../web/demos/study-home/catalog.js';
+import { checkTaskAnswer } from '../../web/demos/study-home/task-ui.js';
 import { randomBytes } from 'node:crypto';
 import { db } from '../db.ts';
 import { addTasks } from '../write.ts';
@@ -28,20 +30,26 @@ function student(id: number) {
 }
 
 const prefix = (id: number) => `study11:v1:${id}:`;
-function solved(id: number) {
+function summary(id: number) {
     const keys = new Set(db.prepare('SELECT key FROM meta WHERE key GLOB ?')
         .all(prefix(id) + '*').map(row => row.key));
-    return topic11Practice.flatMap((task, n) => keys.has(prefix(id) + task.id) ? [n] : []);
+    return {
+        studentId: id,
+        solved: topic11Practice.flatMap((task, n) => keys.has(prefix(id) + task.id) ? [n] : []),
+        completed: exercises.filter(task => keys.has(prefix(id) + task.id)).map(task => task.id),
+    };
 }
 
-export function studyRequest(path: string, header: string, body: unknown) {
+type StudyResponse = Partial<ReturnType<typeof summary>> & { name?: string; token?: string; ok?: boolean; correct?: boolean; results?: boolean[] };
+
+export function studyRequest(path: string, header: string, body: unknown): StudyResponse {
     const data = (body ?? {}) as Record<string, unknown>;
     if (path === '/api/study/login') {
         const code = String(data.code).trim().toLowerCase();
         const ticket = codes.get(code);
         if (!ticket || ticket.until <= Date.now()) throw new HttpError(401, 'Получите новый код через /site');
         codes.delete(code);
-        return { name: student(ticket.id).name, solved: solved(ticket.id), token: issue(sessions, ticket.id, 720, 32) };
+        return { name: student(ticket.id).name, ...summary(ticket.id), token: issue(sessions, ticket.id, 720, 32) };
     }
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = sessions.get(token);
@@ -52,25 +60,30 @@ export function studyRequest(path: string, header: string, body: unknown) {
     }
     const { id } = session;
     const { name, tgId } = student(id);
-    let correct: boolean | undefined;
-    if (path === '/api/study/answer') {
-        const n = data.n;
-        if (typeof n !== 'number' || !Number.isInteger(n) || !topic11Practice[n] || typeof data.answer !== 'string')
+    if (path === '/api/study/state') return { name, ...summary(id) };
+    const entries = Array.isArray(data.entries) ? data.entries : [data];
+    if (!entries.length || entries.length > 27) throw new HttpError(400, 'Неверное число ответов');
+    const checked = entries.map((entry: unknown) => {
+        if (!entry || typeof entry !== 'object') throw new HttpError(400, 'Неверный формат');
+        const { taskId, n, answer } = entry as Record<string, unknown>;
+        const task = typeof taskId === 'string' ? exercises.find(t => t.id === taskId)
+            : typeof n === 'number' && Number.isInteger(n) ? topic11Practice[n] : undefined;
+        if (!task || typeof answer !== 'string' || answer.length > 160)
             throw new HttpError(400, 'Проверьте номер задачи и ответ');
-        const task = topic11Practice[n];
-        correct = data.answer.trim() === task.answer;
-        if (correct) {
-            db.exec('SAVEPOINT study_answer');
-            try {
-                const result = db.prepare('INSERT OR IGNORE INTO meta(key,value) VALUES (?,?)')
-                    .run(prefix(id) + task.id, String(Date.now()));
-                if (result.changes) addTasks(id, 1, 'bot', tgId);
-                db.exec('RELEASE study_answer');
-            } catch (error) {
-                db.exec('ROLLBACK TO study_answer; RELEASE study_answer');
-                throw error;
-            }
+        return { task, correct: checkTaskAnswer(task, answer) };
+    });
+    db.exec('SAVEPOINT study_answer');
+    try {
+        for (const { task, correct } of checked) {
+            if (!correct) continue;
+            const result = db.prepare('INSERT OR IGNORE INTO meta(key,value) VALUES (?,?)')
+                .run(prefix(id) + task.id, String(Date.now()));
+            if (result.changes) addTasks(id, 1, 'bot', tgId);
         }
+        db.exec('RELEASE study_answer');
+    } catch (error) {
+        db.exec('ROLLBACK TO study_answer; RELEASE study_answer');
+        throw error;
     }
-    return { name, solved: solved(id), correct };
+    return { name, ...summary(id), correct: checked[0].correct, results: checked.map(c => c.correct) };
 }

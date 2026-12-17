@@ -1,0 +1,128 @@
+.kw {
+    --green:#bcf584; --line:#313740; --panel:#1a1e24; --dim:#a7b2c1;
+    height:100dvh;overflow:auto;scrollbar-color:#434d58 #101317;color-scheme:dark;
+    background:#101317;color:#f3f5f7;font:16px/1.55 'Golos Text',sans-serif;overflow-wrap:anywhere;
+}
+.kw :is(h1,h2,h3,p,ol){margin:0}
+.kw :is(h1,h2,h3){letter-spacing:-.037em;line-height:1.16}
+.kw h1{font-size:clamp(31px,3.3vw,44px);margin-bottom:26px}
+.kw h2{font-size:clamp(21px,2vw,27px)}
+.kw h3{font-size:19px;margin-top:24px}
+.kw p{line-height:1.65;color:#b8c2ce;margin:16px 0}
+.kw :is(a,button){font:inherit;text-decoration:none;transition:background .15s,color .15s,border-color .15s}
+.kw button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.kw button:disabled{opacity:.5;cursor:default}
+.kw :is(a,button):focus-visible,.kw summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.kw a,.kw .green,.kw summary{color:var(--green)}
+.kw a:hover,.kw button:hover:not(:disabled){filter:brightness(1.13)}
+.kw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.kw button.green svg{fill:#4c633a}
+.kw small{color:var(--dim);font-size:14px;display:block}
+.kw .amber,.kw em,.kw p[role=alert]{color:#ffc287;font-style:normal}
+.kw header{border-bottom:1px solid var(--line);background:#101317}
+.kw :where(.spread,.bar,nav,.logo,.inputrow,.pills,.taskline,.gridnums,.goal,.week){display:flex;align-items:center;gap:12px}
+.kw :is(.spread,.bar){justify-content:space-between}
+.kw .spread{flex-wrap:wrap}
+.kw .bar,.kw main{width:min(92%,1330px);margin:auto}
+.kw .bar{min-height:78px;padding:14px 0}
+.kw .logo{color:white;font-size:26px;letter-spacing:-1.6px;font-weight:800;gap:9px}
+.kw .logo b{border-radius:11px;width:34px;height:34px;display:grid;place-items:center;background:var(--green);color:#14200f;font-size:24px;line-height:1}
+.kw header nav{gap:4px}
+.kw nav a,.kw .timer{display:flex;align-items:center;gap:7px;color:var(--dim);padding:10px 14px;border-radius:22px;font-size:14px;font-weight:500;white-space:nowrap}
+.kw nav a:hover,.kw .pills button:hover{background:#242b33}
+.kw nav [aria-current],.kw .pills [aria-pressed=true],.kw .solved{background:#273427;color:var(--green)}
+.kw .timer{border:1px solid var(--line);color:white;font-variant-numeric:tabular-nums}
+.kw .timer span{color:var(--dim)}
+.kw main{padding:32px 0 75px}
+.kw .context{margin-bottom:14px}
+.kw .context a{color:var(--dim);font-size:14px}
+.kw .context svg{margin-left:5px}
+.kw .tag{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:650;color:var(--green)}
+.kw .heading{margin-bottom:24px}
+.kw .heading h1{margin:0}
+.kw .heading a,.kw .box>a:not(.taskline,.primary){font-size:15px}
+.kw .split,.kw .catalog,.kw .stack{display:grid;grid-template-columns:1.12fr 1fr;gap:22px;align-items:start}
+.kw .stack{grid-template-columns:1fr}
+.kw .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kw .box{border:1px solid var(--line);border-radius:16px;padding:clamp(20px,2.4vw,34px);background:var(--panel);min-width:0;color:#f3f5f7}
+.kw .box:is(a):hover{border-color:#758272}
+.kw .box h2:not(:first-child){margin-top:12px}
+.kw .route,.kw .statement{background:#15191e}
+.kw .box.route{display:grid;gap:14px}
+.kw .route .spread{padding-bottom:10px}
+.kw .route .taskline{background:var(--panel);padding:16px;border:1px solid var(--line);border-radius:12px}
+.kw .route .taskline:first-of-type{background:#222e24;border-color:#94c66d}
+.kw .taskline{padding:16px 0;gap:16px;color:#f3f5f7}
+.kw .taskline+.taskline{border-top:1px solid var(--line)}
+.kw .taskline div{flex:1}
+.kw .taskline:hover strong{color:var(--green)}
+.kw .taskline strong{font-weight:600;letter-spacing:-.015em;font-size:17px}
+.kw .taskline small{margin-top:3px}
+.kw .badge{display:grid;place-items:center;border-radius:12px;width:48px;height:48px;font:600 19px monospace;flex:none}
+.kw .c0{background:#343047;color:#d2a4ff}
+.kw .c1{background:#213442;color:#85d4ff}
+.kw .c2{background:#364d2e;color:var(--green)}
+.kw .c3{background:#403126;color:#fbc284}
+.kw .sectiontitle{margin:36px 0 18px}
+.kw .box.taskline{padding:22px}
+.kw .goal{gap:24px}
+.kw .ring{border-radius:50%;padding:8px;flex:none}
+.kw .ring b{border-radius:50%;background:var(--panel);display:grid;place-items:center;width:79px;height:79px;font-size:21px}
+.kw .goal h2{margin:5px 0}
+.kw .week{justify-content:space-between;margin:18px 0;gap:6px}
+.kw .week>div{flex:1;text-align:center}
+.kw .week small{font-size:12px}
+.kw .week>div>div{height:52px;background:#282f38;border-radius:5px;position:relative;margin:5px 0}
+.kw .week i{position:absolute;bottom:0;left:0;right:0;background:#98c881;border-radius:5px}
+.kw .week>div:last-child i{background:var(--green)}
+.kw .callout{background:linear-gradient(115deg,#212636,#191d27)}
+.kw .callout .tag{color:#c6a9ff}
+.kw .callout p{margin:10px 0}
+.kw .track{height:7px;border-radius:10px;background:var(--line);overflow:hidden;margin:16px 0}
+.kw .track div{height:100%;background:var(--green);border-radius:10px}
+.kw .catalog .track{margin-bottom:0}
+.kw .gridnums,.kw .pills{flex-wrap:wrap;margin:18px 0;gap:8px}
+.kw .gridnums>*{color:var(--dim);display:grid;place-items:center;width:40px;height:40px;border-radius:9px;border:1px solid var(--line);font-size:14px}
+.kw .gridnums [aria-current]{border:2px solid var(--green);color:var(--green)}
+.kw .primary,.kw .secondary,.kw .pills button{border-radius:9px;padding:12px 18px;font-size:15px;font-weight:600;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.kw .secondary,.kw .pills button{background:#242b33;color:#d2dbe5}
+.kw .pills button{font-size:14px;padding:10px 14px;min-height:40px}
+.kw .pills [aria-pressed=true]{color:var(--green);background:#2b3c2b}
+.kw .primary,.kw .pills .primary{background:var(--green);color:#16250e}
+.kw .box>a.primary{margin-top:15px}
+.kw .route>a.primary{margin-top:8px}
+.kw :is(input,textarea){font:inherit;min-width:0;width:100%;padding:12px 14px;border:1px solid #3c4651;border-radius:9px;background:#101317;color:white;outline-color:var(--green)}
+.kw textarea{resize:vertical;margin-bottom:12px;line-height:1.6}
+.kw .filters{margin-bottom:20px}
+.kw .filters input{max-width:390px}
+.kw .filters .pills{margin:0}
+.kw .inputrow{margin:12px 0 22px}
+.kw .inputrow button{flex:none}
+.kw label{display:block;font-weight:600;margin-top:24px}
+.kw .statement h2{margin-top:24px}
+.kw .prompt{font-size:18px;white-space:pre-wrap;color:#e3e7ec}
+.kw .notice{background:#242e31;padding:16px;border-radius:12px;margin:12px 0}
+.kw .filelink{display:inline-block;margin-bottom:16px}
+.kw details{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.kw summary{cursor:pointer}
+.kw ol{padding-left:22px}
+.kw li{margin:16px 0}
+.kw li p{color:#c8abf8;white-space:pre-wrap;margin:6px 0}
+@media(max-width:1160px){.kw nav svg{display:none}.kw nav a{padding:10px}}
+@media(max-width:940px){
+.kw .bar{flex-wrap:wrap;padding-bottom:8px}.kw header nav{order:3;min-width:0;flex:1 0 100%;justify-content:space-between}
+.kw .catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kw .split{grid-template-columns:minmax(0,1fr)}
+.kw .stack{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+.kw main{padding:20px 0 50px}.kw header nav{display:grid;min-width:0;width:100%;grid-template-columns:repeat(3,1fr);gap:3px}
+.kw nav a{font-size:13px;justify-content:center;padding:9px 3px}
+.kw .catalog,.kw .stack{grid-template-columns:minmax(0,1fr);gap:14px}
+.kw .box{padding:18px}.kw .route .taskline{padding:12px}
+.kw .taskline{gap:10px}.kw .taskline strong{font-size:15px}.kw .badge{width:36px;height:38px;font-size:15px}
+.kw .inputrow{flex-wrap:wrap}.kw .inputrow button{width:100%}.kw .goal{gap:14px}
+.kw .prompt{font-size:16px}.kw .pills{gap:5px}.kw .pills button{font-size:13px;padding:9px}
+.kw .gridnums{gap:6px}.kw .gridnums>*{width:36px;height:36px}.kw .ring b{width:62px;height:62px;font-size:17px}
+.kw .statement textarea{height:90px}.kw .timer{padding:7px 10px}
+}

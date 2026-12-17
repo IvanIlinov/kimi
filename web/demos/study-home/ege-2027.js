@@ -1,12 +1,12 @@
-import file3 from "./ege-2027/03-поставки.xlsx?url";
-import file9 from "./ege-2027/09-строки.xlsx?url";
-import file10 from "./ege-2027/10-гавань.txt?url";
-import file17 from "./ege-2027/17-последовательность.txt?url";
-import file18 from "./ege-2027/18-робот.xlsx?url";
-import file22 from "./ege-2027/22-процессы.xlsx?url";
-import file24 from "./ege-2027/24-выражения.txt?url";
-import file26 from "./ege-2027/26-журнал.txt?url";
-import file27 from "./ege-2027/27-частицы.txt?url";
+const file3 = new URL("./ege-2027/03-поставки.xlsx", import.meta.url).href;
+const file9 = new URL("./ege-2027/09-строки.xlsx", import.meta.url).href;
+const file10 = new URL("./ege-2027/10-гавань.txt", import.meta.url).href;
+const file17 = new URL("./ege-2027/17-последовательность.txt", import.meta.url).href;
+const file18 = new URL("./ege-2027/18-робот.xlsx", import.meta.url).href;
+const file22 = new URL("./ege-2027/22-процессы.xlsx", import.meta.url).href;
+const file24 = new URL("./ege-2027/24-выражения.txt", import.meta.url).href;
+const file26 = new URL("./ege-2027/26-журнал.txt", import.meta.url).href;
+const file27 = new URL("./ege-2027/27-частицы.txt", import.meta.url).href;
 
 export const examStyleTasks = {
     1: {

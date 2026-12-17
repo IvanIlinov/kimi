@@ -67,7 +67,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     }
 
     if (STAGING_PREVIEW_ENABLED && req.method === 'POST' &&
-        /^\/api\/study\/(login|answer|logout)$/.test(url.pathname)) {
+        /^\/api\/study\/(login|state|answer|logout)$/.test(url.pathname)) {
         const { studyRequest } = await import('./study.ts');
         const body = await readJson(req);
         return send(res, 200, studyRequest(url.pathname, req.headers.authorization ?? '', body));
