@@ -3,6 +3,14 @@ import { title, catalog, topicTasks } from './model';
 import type { Task, Data } from './model';
 
 const lines={
+    tune:'M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    target:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5m0 5 8-8m-3 3V4l3-2v2h2l-2 3z',
+    code:'M7 7l-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
+    logic:'M14 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M22 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+    data:'M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 1 0 16 0V6M4 12a8 3 0 1 0 16 0',
+    graph:'M6 17 11 7l7 10H6M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    cube:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
+
     home:'M3 10 12 3l9 7v11h-7v-7h-4v7H3Z',
     library:'M4 3v18M9 3v18m5-17 6 16',
     review:'M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2',
@@ -36,9 +44,14 @@ export function Lessons({n}:{n:number}){
     return <>{t.workedExamples?.map(x=><details><summary>{x.title}</summary><p>{x.text}</p><Steps rows={x.solution}/><b>Ответ: {x.answer}</b></details>)}
         {t.lessons.map(x=><details><summary>{x.title}</summary><p>{x.prompt}</p><FileLink file={x.file}/><Steps rows={x.steps}/></details>)}</>;
 }
+export function TopicBadge({n}:{n:number}){
+    const type=[1,6,13,22,23].includes(n)?'graph':[2,15,19,20,21].includes(n)?'logic':
+        [3,9,17,18,26,27].includes(n)?'data':[4,7,8,10,11,14].includes(n)?'cube':'code';
+    return <span class={'stamp '+type}><Icon id={type}/><span>№{n}</span></span>;
+}
 export function TaskLink({t,d,caption,flow='topic'}:{t:Task;d:Data;caption?:string;flow?:string}){
-    return <a class="taskline" href={'#task/'+t.id+'/'+flow}><span class={'badge c'+t.topic%4}>{String(t.topic).padStart(2,'0')}</span>
-        <div><strong>{t.title}</strong><small>{caption??t.type}{t.file?' · Файл':''}</small></div>
+    return <a class="taskline" href={'#task/'+t.id+'/'+flow}><TopicBadge n={t.topic}/>
+        <div><strong>{t.title}</strong><small>№{t.topic} · {caption??t.type}{t.file?' · Файл':''}</small></div>
         {d.status[t.id]?.error?<em>Ошибка</em>:d.solved.includes(t.id)?<span class="green"><Icon id="check"/></span>:<Icon id="arrow"/>}</a>;
 }
 export function duration(seconds:number) {
@@ -72,7 +85,7 @@ export function Practice({t,d,save,submit,busy,next,flow}:{flow:string;t:Task;d:
         <a class="crumb" href={back}>← {backText}</a>
         <div class="split hierarchy">
             <section class="box statement solve">
-                <div class="spread"><span class="tag">№ {t.topic} · {t.type}</span>
+                <div class="spread"><div class="tasktype"><TopicBadge n={t.topic}/><span>{t.type}</span></div>
                     <button class={mark?'green':''} aria-pressed={mark} title="Сохранить в избранное" onClick={()=>{
                         d.marks=mark?d.marks.filter(x=>x!==t.id):[...d.marks,t.id];save();
                     }}><Icon id="star"/>{mark?'Сохранено':'Сохранить'}</button>

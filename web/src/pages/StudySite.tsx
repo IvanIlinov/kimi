@@ -26,6 +26,14 @@ const errorText=(e:unknown)=>e instanceof Error&&e.name==='Error'?e.message:'Н�
 function path(){return location.hash.slice(1)||'home'}
 function go(dest:string){location.hash=dest}
 
+function Logo(){
+    return <a class="logo" href="#home" aria-label="Kimi · Сегодня">
+            <svg viewBox="0 0 42 38" aria-hidden="true">
+                <path d="M7 2H18L12 36H1Z M22 2H38L21 18 36 36H21L12 19Z"/>
+            </svg>Kimi
+        </a>;
+}
+
 export function StudySite(){
     const [page,setPage]=useState(path);
     const [account,setAccount]=useState<Account|null>(null);
@@ -57,7 +65,7 @@ export function StudySite(){
         if(token)void request('state',{},token).then(a=>enter({...a,token})).catch(e=>{
             enter(null);setError(errorText(e));
         }).finally(()=>setLoading(false));
-        function change(){setPage(path());document.querySelector('.kw')?.scrollTo(0,0)}
+        function change(){setPage(path());document.querySelector('.surface')?.scrollTo(0,0)}
         window.addEventListener('hashchange',change);
         return ()=>window.removeEventListener('hashchange',change);
     },[]);
@@ -135,17 +143,28 @@ export function StudySite(){
         }
         return <Today d={d}/>;
     }
-    return <div class="kw"><header><div class="bar">
-        <a class="logo" href="#home"><b>K</b>Kimi</a>
-        <nav>{nav.map(([dest,label])=><a href={'#'+dest} aria-current={selected===dest?'page':undefined}><Icon id={dest}/>{label}</a>)}</nav>
-        <div hidden={!!d.run}><Timer/></div>
-    </div></header>
+    const dateLabel=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
+    return <div class="kw">
+    <header>
+        <Logo/>
+        <nav aria-label="Разделы">
+            {nav.map(([dest,label])=><a href={'#'+dest} aria-current={selected===dest?'page':undefined}>
+                <Icon id={dest}/><span>{label}</span>
+            </a>)}
+        </nav>
+        <div class="course"><span class="beacon"/>ЕГЭ · Информатика</div>
+    </header>
+    <div class="surface">
+        <div class="utility">
+            <Logo/>
+            <span class="todaydate">{dateLabel}</span>
+            <div class="clockslot" hidden={!!d.run}><Timer/></div>
+            <a class="identity" href="#account"><span>{account?.name??'Войти'}</span><Icon id="account"/></a>
+        </div>
     <main class={'kw-'+name}>
-        {name==='home'&&!d.run&&<div class="spread context"><span class="tag">ЕГЭ · Информатика</span>
-        <a href="#account">{account?.name??'Войти'} <Icon id="account"/></a></div>}
         {warning&&<p role="alert">Браузер ограничил сохранение. Данные могут потеряться после закрытия.</p>}
         {error&&<div class="spread notice amber" role="alert">{error}<button onClick={()=>setError('')}>Закрыть</button></div>}
         {busy&&<small role="status">Обмен с сервером…</small>}
         {content()}
-    </main></div>;
+    </main></div></div>;
 }

@@ -57,7 +57,7 @@ export function Tests({d,save,busy,finish}:{d:Data;save:()=>void;busy:boolean;fi
         <div class="spread"><button disabled={!run.pos||busy} onClick={()=>{run.pos--;save()}}>← Назад</button>
         {seconds>0&&!confirm&&run.pos<run.ids.length-1&&<button class="primary" disabled={busy} onClick={()=>{run.pos++;save()}}>Далее →</button>}</div></section>
         <section class="box"><h2>Ответы · {filled}/{run.ids.length}</h2>
-        <div class="gridnums">{run.ids.map((id,j)=><button class={run.answers[id]?.trim()?'solved':''} aria-current={j===run.pos?'step':undefined} onClick={()=>{run.pos=j;setConfirm(false);save();document.querySelector('.kw')?.scrollTo(0,0)}}>{j+1}</button>)}</div>
+        <div class="gridnums">{run.ids.map((id,j)=><button class={run.answers[id]?.trim()?'solved':''} aria-current={j===run.pos?'step':undefined} onClick={()=>{run.pos=j;setConfirm(false);save();document.querySelector('.surface')?.scrollTo(0,0)}}>{j+1}</button>)}</div>
         <p>Ответы сохраняются на этом устройстве. После окончания времени изменения закрываются.</p>
         {confirm||!seconds?<><p>Пропущено: {run.ids.length-filled}. Завершить работу?</p><div class="pills"><button class="primary" disabled={busy} onClick={finish}>Завершить и проверить</button>
         {!!seconds&&<button disabled={busy} onClick={()=>setConfirm(false)}>Отмена</button>}</div></>:<button class={run.pos===run.ids.length-1?'primary':'secondary'} onClick={()=>setConfirm(true)}>Сдать работу</button>}</section></div></>;

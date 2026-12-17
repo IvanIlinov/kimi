@@ -1,7 +1,8 @@
+import {Orbit} from './Orbit';
 import {useState} from 'preact/hooks';
 import {exercises,day,date,route,topics,title,topicTasks,byId} from './model';
 import type {Data} from './model';
-import {Icon,Bar,TaskLink,Lessons,Theory} from './widgets';
+import {Icon,Bar,TaskLink,Lessons,Theory,TopicBadge} from './widgets';
 
 function Week({d}:{d:Data}){
     const days=Array.from({length:7},(_,i)=>{
@@ -25,23 +26,20 @@ export function Today({d}:{d:Data}){
     const review=due.length>0;
     return <>
         <div class="spread heading"><h1>План на сегодня</h1>
-            <a class="quiet" href="#account">Настроить цель</a></div>
+            <a class="quiet" aria-label="Настроить дневную цель" href="#account"><Icon id="tune"/>Настроить</a></div>
         <section class="lead">
+            <Orbit goal={d.goal} solved={solved}/>
             <div class="leadcopy">
-                <div class="tag">{complete?'Итоги дня':review?'Повторение':d.last===next.id?'Продолжаем':'Практика'}{!complete&&'  /  №'+next.topic+' · '+title(next.topic)}</div>
-                <h2>{complete?(!left?'Цель на сегодня выполнена':'Все задачи банка решены'):next.title}</h2>
+                <div class="tag"><span class="beacon"/>{complete?'Итоги дня':review?'Повторение':d.last===next.id?'Продолжаем':'Практика'}
+                    {!complete&&<span class="subject">№{next.topic} · {title(next.topic)}</span>}
+                </div>
+                <h2>{complete?(!left?'Дневная цель достигнута':'Все задачи решены'):next.title}</h2>
                 <p>{complete?'Посмотрите, какие темы уже освоены и что стоит повторить.':review?
-                    (d.status[next.id].error?'Вернитесь к задаче, в которой была ошибка или пропуск.':'Пора закрепить материал. Попробуйте вспомнить решение без подсказки.'):
-                    'Решите задачу и сразу проверьте ответ. Если понадобится помощь, откройте подсказку.'}</p>
+                    (d.status[next.id].error?'Попробуйте ещё раз. Если понадобится помощь, под задачей есть разбор.':'Пора закрепить материал. Вспомните решение без подсказки.'):
+                    next.type}</p>
                 <a class="primary" href={complete?'#stats':'#task/'+next.id+'/plan'}>
                     {complete?'Посмотреть прогресс':review?'Повторить задачу':d.last===next.id?'Продолжить решение':'Решить задачу'} <Icon id="arrow"/>
                 </a>
-            </div>
-            <div class="daily">
-                <small>Дневная цель</small>
-                <div><b>{solved}</b> из {d.goal} задач</div>
-                <Bar n={solved} total={d.goal}/>
-                <a href="#stats">Мой прогресс →</a>
             </div>
         </section>
         <div class="split under">
@@ -51,9 +49,13 @@ export function Today({d}:{d:Data}){
                     <TaskLink t={t} d={d} flow="plan" caption={(due.includes(t)?'Повторение':'Практика')+' · '+title(t.topic)}/>):
                     <a class="taskline" href="#review">Посмотреть расписание повторений →</a>}
             </section>
-            <section>
-                <h2>Самопроверка</h2>
-                <a class="taskline" href="#tests"><div><strong>{d.reports.length?'Пробный вариант':'Входная диагностика'}</strong>
+            <section class="goalcard">
+                <a href="#stats" class="daily">
+                    <div class="goalring" style={{'--arc':Math.min(solved/d.goal,1)*360+'deg'}}><Icon id={solved>=d.goal?'check':'target'}/></div>
+                    <div><small>Дневная цель</small><strong>{solved} <span>/ {d.goal} задач</span></strong></div>
+                    <Icon id="arrow"/>
+                </a>
+                <a class="taskline" href="#tests"><span class="miniicon"><Icon id="tests"/></span><div><strong>{d.reports.length?'Пробный вариант':'Входная диагностика'}</strong>
                     <small>{d.reports.length?'27 заданий · 235 минут':'5 задач · 15 минут'}</small></div><Icon id="arrow"/></a>
                 <details><summary>Интерактивные тренажёры</summary>
                     {[['focus','Трассировка цикла'],['notebook','Таблицы истинности']].map(([id,v])=>
@@ -76,7 +78,7 @@ export function Library({d}:{d:Data}){
         filter!=='Все'||text?<section class="box">{items.map(t=><TaskLink d={d} t={t}/>)}</section>:
         <div class="catalog bank">{topics.map(n=>{
             const tasks=topicTasks(n),count=tasks.filter(t=>d.solved.includes(t.id)).length;
-            return <a class="box" href={'#topic/'+n}><div class="spread"><span class={'badge c'+n%4}>{String(n).padStart(2,'0')}</span>
+            return <a class="box" href={'#topic/'+n}><div class="spread"><TopicBadge n={n}/>
                 <small>{count}/{tasks.length} решено</small></div><h3>{title(n)}</h3><Bar n={count} total={tasks.length}/></a>;
         })}</div>}</>;
 }
