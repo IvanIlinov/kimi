@@ -66,6 +66,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         throw new HttpError(400, 'Некорректный URL');
     }
 
+    if (STAGING_PREVIEW_ENABLED && req.method === 'POST' &&
+        /^\/api\/study\/(login|answer|logout)$/.test(url.pathname)) {
+        const { studyRequest } = await import('./study.ts');
+        const body = await readJson(req);
+        return send(res, 200, studyRequest(url.pathname, req.headers.authorization ?? '', body));
+    }
+
     let route;
     try {
         route = router.match(req.method ?? 'GET', url.pathname);

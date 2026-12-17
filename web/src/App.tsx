@@ -1,3 +1,4 @@
+import { Companion } from './pages/Companion';
 import { useState } from 'preact/hooks';
 import { useApi } from './api/useApi';
 import { setPreviewAs } from './api/client';
@@ -35,6 +36,7 @@ const ADMIN_TABS: Tab<TabId>[] = [
 type Preview = { mode: 'student'; id: number; editing: boolean } | { mode: 'guest' };
 
 export function App({ StudentHome = StudentHomePage } = {}) {
+    const [dashboard, setDashboard] = useState(!location.hash || location.hash.startsWith('#tgWebApp'));
     const [preview, setPreview] = useState<Preview | null>(null);
     const me = useApi<Me>(preview ? `/api/me?preview=${preview.mode === 'guest' ? 'guest' : preview.id}` : '/api/me');
     const [tab, setTab] = useState<TabId | null>(null);
@@ -80,6 +82,13 @@ export function App({ StudentHome = StudentHomePage } = {}) {
         );
     }
 
+    if (isStudyShell && dashboard && !preview && me.data.role === 'student') {
+        return <Companion open={rank => {
+            location.hash = rank ? 'ranking' : 'tasks';
+            setDashboard(false);
+        }} />;
+    }
+
     if (isStudyShell) {
         const personId = preview ? (preview.mode === 'student' ? preview.id : null)
             : me.data.role === 'admin' ? null : me.data.personId;
@@ -91,7 +100,10 @@ export function App({ StudentHome = StudentHomePage } = {}) {
                 setAdminOpen(true);
                 setTab('week');
             } : undefined}
-            onExit={editingStudent ? stopPreview : undefined} />;
+            onExit={editingStudent ? stopPreview : !preview && me.data.role === 'student' ? () => {
+                history.replaceState(null, '', location.pathname + location.search);
+                setDashboard(true);
+            } : undefined} />;
     }
 
     const tabs = preview?.mode === 'guest'

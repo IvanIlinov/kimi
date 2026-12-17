@@ -84,7 +84,7 @@ export function StagingStudyHome({ personId, canEdit, canEditProfile, simulateEd
             settingsActions.className = 'study-account-actions';
             const controls = [
                 ['Управление', actions.current.onAdmin],
-                ['Вернуться в рейтинг', actions.current.onExit],
+                [canEditProfile ? 'Мой прогресс' : 'Вернуться в рейтинг', actions.current.onExit],
             ] as const;
             for (const [label, run] of controls) {
                 if (!run) continue;

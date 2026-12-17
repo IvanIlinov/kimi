@@ -1,5 +1,5 @@
 import { openAsBlob } from 'node:fs';
-import { ADMIN_IDS, BOT_TOKEN, MINIAPP_URL } from './config.ts';
+import { ADMIN_IDS, BOT_TOKEN, MINIAPP_URL, STAGING_PREVIEW_ENABLED } from './config.ts';
 import {
     answerCallbackQuery,
     callApi,
@@ -470,7 +470,10 @@ async function showMiniApp(chatId: number): Promise<void> {
         + '27 заданий | 900 задач | 100 баллов | 1 год\n\n'
         + 'Отслеживай прогресс, обгоняй участников, покажи свой потенциал!');
     form.set('reply_markup', JSON.stringify({
-        inline_keyboard: [[{ text: 'Открыть Арену', web_app: { url: MINIAPP_URL } }]],
+        inline_keyboard: STAGING_PREVIEW_ENABLED
+            ? [[{ text: 'Мой прогресс', web_app: { url: MINIAPP_URL } }],
+               [{ text: 'Заниматься на сайте', url: MINIAPP_URL }]]
+            : [[{ text: 'Открыть Арену', web_app: { url: MINIAPP_URL } }]],
     }));
     const sent = await callApi<{ message_id: number }>(BOT_TOKEN, 'sendPhoto', form);
     panel.set(chatId, sent.message_id);
@@ -534,6 +537,15 @@ async function handle(u: Update): Promise<void> {
     }
 
     if (MINIAPP_URL && m.chat.type === 'private') {
+        if (STAGING_PREVIEW_ENABLED && text === '/site') {
+            const member = findByTg(viewerId);
+            const { studyCode } = await import('./api/study.ts');
+            const help = member && !isAdmin(viewerId)
+                ? 'Открой сайт на компьютере → «Войти». Одноразовый код на 5 минут (не пересылай его):\n' + studyCode(member.person.id)
+                : 'Можно заниматься без входа. Для синхронизации нужен профиль ученика.';
+            await sendMessage(BOT_TOKEN, chatId, MINIAPP_URL + '\n' + help);
+            return;
+        }
         if (text === '/id') {
             await sendMessage(BOT_TOKEN, chatId, `Твой id: ${viewerId}`);
         } else {
