@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'preact/hooks';
 import {checkTaskAnswer} from '../../demos/study-home/task-ui.js';
-import {byId,key,record,restore,route,topics} from '../study/model';
+import {byId,key,record,restore,topicTasks,topics,day,route} from '../study/model';
 
 import {Icon,Timer,Practice} from '../study/widgets';
 import {Tests,Results} from '../study/exam';
@@ -34,8 +34,9 @@ export function StudySite(){
     const [warning,warn]=useState(false);
     const [busy,setBusy]=useState(false);
     const [loading,setLoading]=useState(()=>!!storedToken());
-    const [name,id]=page.split('/');
-    const selected=({task:'library',topic:'library',result:'tests'} as Record<string,string>)[name]??name;
+    const [name,id,source]=page.split('/');
+    const flow=source==='review'||source==='plan'?source:'topic';
+    const selected=({task:flow==='topic'?'library':flow==='plan'?'home':'review',topic:'library',result:'tests'} as Record<string,string>)[name]??name;
     const task=byId.get(id);
     const report=d.reports.find(r=>r.date===Number(id));
     function save(){
@@ -87,7 +88,7 @@ export function StudySite(){
         });
     }
     function profile(){
-        return <><h1>Профиль</h1><div class="split">
+        return <><h1>Профиль</h1><div class="split hierarchy">
             <section class="box"><div class="tag">{account?'Ученик':'Локальный режим'}</div>
             <h2>{account?.name??'Занимайтесь без регистрации'}</h2>
             <p>{account?'Решённые задачи из банка учитываются в профиле Telegram.':'Сейчас прогресс хранится только в этом браузере. Для синхронизации отправьте /site в личный чат с '}
@@ -99,7 +100,7 @@ export function StudySite(){
                 void perform(async()=>{enter(await request('login',{code}));go('home')});
             }}><label for="code">Одноразовый код ученика · 5 минут</label>
                 <div class="inputrow"><input id="code" name="code" required autoComplete="off"/><button class="primary" disabled={busy}>Войти</button></div></form>}
-            <p>Локальные решения и профиль хранятся отдельно. Черновики, попытки, расписание повторений и история работ остаются в этом браузере для выбранного профиля.</p>
+            <details><summary>Где хранится прогресс?</summary><p>Локальные решения и профиль хранятся отдельно. Черновики, попытки, расписание повторений и история работ остаются в этом браузере для выбранного профиля.</p></details>
             </section>
             <section class="box"><h2>Дневная цель</h2><p>Сколько разных задач хотите решать за день?</p>
                 <div class="pills">{[3,5,8,12,20].map(v=><button aria-pressed={v===d.goal} onClick={()=>{d.goal=v;save()}}>{v}</button>)}</div>
@@ -113,25 +114,35 @@ export function StudySite(){
         if(loading)return <p>Открываем профиль…</p>;
         if(name==='account')return profile();
         if(name==='tests')return <Tests d={d} save={save} busy={busy} finish={finish}/>;
-        if(name==='result'&&report)return <Results report={report}/>;
+
         if(d.run)return <section class="box"><h2>Работа ещё идёт</h2><p>До сдачи работы практика и разборы закрыты. Ответы сохранены, таймер продолжает идти.</p><a class="primary" href="#tests">Вернуться к работе</a></section>;
+        if(name==='result'&&report)return <Results report={report} d={d}/>;
         if(name==='library')return <Library d={d}/>;
         if(name==='review')return <Review d={d}/>;
         if(name==='stats')return <Stats d={d}/>;
         if(name==='topic'&&topics.includes(Number(id)))return <Topic key={id} n={Number(id)} d={d}/>;
-        if(name==='task'&&task)return <Practice key={id} t={task} d={d} save={save} busy={busy}
-            next={route(d,Date.now()).plan.find(t=>t!==task)}
-            submit={answer=>perform(async()=>{const [ok]=await grade([{taskId:id,answer}]);save();return ok})}/>;
+        if(name==='task'&&task){
+            const now=Date.now();
+            const {due,plan}=route(d,now);
+            const today=new Set(d.log.filter(a=>a.ok&&day(a.at)===day(now)).map(a=>a.id));
+            const list=topicTasks(task.topic);
+            const offset=list.indexOf(task)+1;
+            const queue=flow==='topic'?[...list.slice(offset),...list.slice(0,offset)].filter(t=>!d.solved.includes(t.id)||d.status[t.id]?.error)
+                :flow==='review'?due:today.size>=d.goal?[]:plan;
+            return <Practice key={page} flow={flow} t={task} d={d} save={save} busy={busy}
+                next={queue.find(t=>t!==task)}
+                submit={answer=>perform(async()=>{const [ok]=await grade([{taskId:id,answer}]);save();return ok})}/>;
+        }
         return <Today d={d}/>;
     }
     return <div class="kw"><header><div class="bar">
         <a class="logo" href="#home"><b>K</b>Kimi</a>
         <nav>{nav.map(([dest,label])=><a href={'#'+dest} aria-current={selected===dest?'page':undefined}><Icon id={dest}/>{label}</a>)}</nav>
-        <Timer/>
+        <div hidden={!!d.run}><Timer/></div>
     </div></header>
-    <main>
-        <div class="spread context"><span class="tag">ЕГЭ · Информатика</span>
-        <a href="#account">{account?.name??'Войти'} <Icon id="account"/></a></div>
+    <main class={'kw-'+name}>
+        {name==='home'&&!d.run&&<div class="spread context"><span class="tag">ЕГЭ · Информатика</span>
+        <a href="#account">{account?.name??'Войти'} <Icon id="account"/></a></div>}
         {warning&&<p role="alert">Браузер ограничил сохранение. Данные могут потеряться после закрытия.</p>}
         {error&&<div class="spread notice amber" role="alert">{error}<button onClick={()=>setError('')}>Закрыть</button></div>}
         {busy&&<small role="status">Обмен с сервером…</small>}

@@ -36,8 +36,8 @@ export function Lessons({n}:{n:number}){
     return <>{t.workedExamples?.map(x=><details><summary>{x.title}</summary><p>{x.text}</p><Steps rows={x.solution}/><b>Ответ: {x.answer}</b></details>)}
         {t.lessons.map(x=><details><summary>{x.title}</summary><p>{x.prompt}</p><FileLink file={x.file}/><Steps rows={x.steps}/></details>)}</>;
 }
-export function TaskLink({t,d,caption}:{t:Task;d:Data;caption?:string}){
-    return <a class="taskline" href={'#task/'+t.id}><span class={'badge c'+t.topic%4}>{String(t.topic).padStart(2,'0')}</span>
+export function TaskLink({t,d,caption,flow='topic'}:{t:Task;d:Data;caption?:string;flow?:string}){
+    return <a class="taskline" href={'#task/'+t.id+'/'+flow}><span class={'badge c'+t.topic%4}>{String(t.topic).padStart(2,'0')}</span>
         <div><strong>{t.title}</strong><small>{caption??t.type}{t.file?' · Файл':''}</small></div>
         {d.status[t.id]?.error?<em>Ошибка</em>:d.solved.includes(t.id)?<span class="green"><Icon id="check"/></span>:<Icon id="arrow"/>}</a>;
 }
@@ -58,42 +58,48 @@ export function Timer(){
     },[end]);
     return <button class="timer" onClick={()=>setEnd(end?0:Date.now()+(left||1500)*1000)}><Icon id="clock"/>{duration(left)} <span>{end?'Пауза':left===0?'Заново':'Старт'}</span></button>;
 }
-export function Practice({t,d,save,submit,busy,next}:{t:Task;d:Data;save:()=>void;submit:(answer:string)=>Promise<boolean|undefined>;busy:boolean;next?:Task}){
+export function Practice({t,d,save,submit,busy,next,flow}:{flow:string;t:Task;d:Data;save:()=>void;submit:(answer:string)=>Promise<boolean|undefined>;busy:boolean;next?:Task}){
     const [answer,setAnswer]=useState('');
     const [result,setResult]=useState<boolean>();
     const [panel,setPanel]=useState('Черновик');
     const tasks=topicTasks(t.topic);
     const count=tasks.filter(x=>d.solved.includes(x.id)).length;
     const mark=d.marks.includes(t.id);
+    const back=flow==='review'?'#review':flow==='plan'?'#home':'#topic/'+t.topic;
+    const backText=flow==='review'?'Повторение':flow==='plan'?'План на сегодня':title(t.topic);
+    const forward=flow==='review'?'Следующее повторение':flow==='plan'?'Дальше по плану':'Следующая задача темы';
     return <>
-        <div class="spread heading"><h1>{title(t.topic)}</h1><a href={'#topic/'+t.topic}>Все задачи темы →</a></div>
-        <div class="split">
-            <section class="box statement">
+        <a class="crumb" href={back}>← {backText}</a>
+        <div class="split hierarchy">
+            <section class="box statement solve">
                 <div class="spread"><span class="tag">№ {t.topic} · {t.type}</span>
                     <button class={mark?'green':''} aria-pressed={mark} title="Сохранить в избранное" onClick={()=>{
                         d.marks=mark?d.marks.filter(x=>x!==t.id):[...d.marks,t.id];save();
                     }}><Icon id="star"/>{mark?'Сохранено':'Сохранить'}</button>
                 </div>
-                <h2>{t.title}</h2><p class="prompt">{t.text}</p><FileLink file={t.file}/>
-                <div class="pills">{['Черновик','Теория','Разборы'].map(v=><button aria-pressed={panel===v} onClick={()=>setPanel(v)}>{v}</button>)}</div>
-                {panel==='Черновик'?<textarea rows={6} placeholder="Записи к задаче сохраняются на этом устройстве…" value={d.notes[t.id]??''}
-                    onInput={e=>{d.notes[t.id]=e.currentTarget.value;save()}}/>:panel==='Теория'?<Theory n={t.topic}/>:<Lessons n={t.topic}/>}
-            </section>
-            <section class="box">
-                <div class="spread"><b>Задача {tasks.indexOf(t)+1} из {tasks.length}</b><small>Решено: {count}/{tasks.length}</small></div>
-                <Bar n={count} total={tasks.length}/>
-                <div class="gridnums">{tasks.map((v,j)=><a aria-current={v===t?'page':undefined} class={d.solved.includes(v.id)?'solved':''} href={'#task/'+v.id}>{j+1}</a>)}</div>
-                <form onSubmit={async e=>{e.preventDefault();if(!busy&&answer.trim())setResult(await submit(answer))}}>
+                <h1>{t.title}</h1><p class="prompt">{t.text}</p><FileLink file={t.file}/>
+                {!result&&<form onSubmit={async e=>{e.preventDefault();if(!busy&&answer.trim())setResult(await submit(answer))}}>
                     <label for="response">Ваш ответ</label>
-                    <div class="inputrow"><input id="response" disabled={busy||result===true} required maxLength={160} inputMode={/^\d+$/.test(t.answer)?'numeric':'text'} value={answer}
+                    <div class="inputrow"><input id="response" disabled={busy} required maxLength={160} inputMode={/^\d+$/.test(t.answer)?'numeric':'text'} value={answer}
                         placeholder={/\s/.test(t.answer)?'Значения через пробел':'Введите ответ'} onInput={e=>{setAnswer(e.currentTarget.value);setResult(undefined)}}/>
-                        <button class="primary" disabled={busy||result===true}>Проверить <Icon id="check"/></button></div>
-                </form>
-                {result!==undefined&&<div role="status" class={'notice '+(result?'green':'amber')}>{result?'Верно! Решение засчитано.':'Пока неверно. Проверьте ход решения или откройте подсказку.'}</div>}
-                {result&&<a class="primary" href={next?'#task/'+next.id:'#home'}>{next?'Дальше по плану':'К плану дня'} <Icon id="arrow"/></a>}
+                        <button class="primary" disabled={busy}>Проверить <Icon id="check"/></button></div>
+                </form>}
+                {result!==undefined&&<div role="status" class={'notice '+(result?'green':'amber')}>{result?'Верно! Ответ: '+answer+'.':'Пока неверно. Проверьте ход решения или откройте подсказку.'}</div>}
+                {result&&<a class="primary" href={next?'#task/'+next.id+'/'+flow:back}>
+                    {next?forward:flow==='review'?'К итогам повторения':flow==='plan'?'К плану дня':'К списку задач'} <Icon id="arrow"/></a>}
                 <details><summary>Подсказка</summary><p>{t.solution[0][0]}</p></details>
                 <details><summary>Показать решение</summary><Steps rows={t.solution}/><strong>Ответ: {t.answer}</strong></details>
             </section>
+            <aside class="toolshelf">
+                <div class="pills">{['Черновик','Теория','Разборы'].map(v=><button aria-pressed={panel===v} onClick={()=>setPanel(v)}>{v}</button>)}</div>
+                {panel==='Черновик'?<textarea rows={6} placeholder="Записи к задаче сохраняются на этом устройстве…" value={d.notes[t.id]??''}
+                    onInput={e=>{d.notes[t.id]=e.currentTarget.value;save()}}/>:panel==='Теория'?<Theory n={t.topic}/>:<Lessons n={t.topic}/>}
+                <details><summary>Задачи темы · {count}/{tasks.length}</summary>
+                <div class="spread"><b>Задача {tasks.indexOf(t)+1} из {tasks.length}</b><small>Решено: {count}/{tasks.length}</small></div>
+                <Bar n={count} total={tasks.length}/>
+                <div class="gridnums">{tasks.map((v,j)=><a aria-current={v===t?'page':undefined} class={d.solved.includes(v.id)?'solved':''} href={'#task/'+v.id+'/topic'}>{j+1}</a>)}</div>
+                <a href={'#topic/'+t.topic}>Открыть тему →</a></details>
+            </aside>
         </div>
     </>;
 }

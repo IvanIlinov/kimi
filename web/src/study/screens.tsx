@@ -20,28 +20,47 @@ export function Today({d}:{d:Data}){
     const solved=new Set(d.log.filter(a=>a.ok&&day(a.at)===day(now)).map(a=>a.id)).size;
     const next=plan[0];
     const left=Math.max(0,d.goal-solved);
-    const list=plan.slice(0,Math.min(5,left||3));
-    const pct=Math.min(100,Math.round(solved/d.goal*100));
+    const complete=!left||!next;
+    const list=plan.slice(1,Math.min(5,left));
+    const review=due.length>0;
     return <>
-        <div class="heading spread"><h1>План на сегодня</h1><a href="#account">Настроить цель →</a></div>
-        <div class="split">
-        <section class="box route">
-            <div class="spread"><h2>{left?'Маршрут дня':'Цель выполнена'}</h2><small>{due.length} к повторению</small></div>
-            {list.length?list.map((t,i)=><TaskLink t={t} d={d} caption={(due.includes(t)?'Повторение':i===0?'Начать здесь':'Практика')+' · '+title(t.topic)}/>):<p>Все задачи решены. Возвращайтесь к следующему повторению.</p>}
-            {next?<a class="primary" href={'#task/'+next.id}>{left?d.log.length?'Продолжить':'Начать занятие':'Ещё одна задача'} <Icon id="arrow"/></a>:<a href="#review">Расписание повторений →</a>}
+        <div class="spread heading"><h1>План на сегодня</h1>
+            <a class="quiet" href="#account">Настроить цель</a></div>
+        <section class="lead">
+            <div class="leadcopy">
+                <div class="tag">{complete?'Итоги дня':review?'Повторение':d.last===next.id?'Продолжаем':'Практика'}{!complete&&'  /  №'+next.topic+' · '+title(next.topic)}</div>
+                <h2>{complete?(!left?'Цель на сегодня выполнена':'Все задачи банка решены'):next.title}</h2>
+                <p>{complete?'Посмотрите, какие темы уже освоены и что стоит повторить.':review?
+                    (d.status[next.id].error?'Вернитесь к задаче, в которой была ошибка или пропуск.':'Пора закрепить материал. Попробуйте вспомнить решение без подсказки.'):
+                    'Решите задачу и сразу проверьте ответ. Если понадобится помощь, откройте подсказку.'}</p>
+                <a class="primary" href={complete?'#stats':'#task/'+next.id+'/plan'}>
+                    {complete?'Посмотреть прогресс':review?'Повторить задачу':d.last===next.id?'Продолжить решение':'Решить задачу'} <Icon id="arrow"/>
+                </a>
+            </div>
+            <div class="daily">
+                <small>Дневная цель</small>
+                <div><b>{solved}</b> из {d.goal} задач</div>
+                <Bar n={solved} total={d.goal}/>
+                <a href="#stats">Мой прогресс →</a>
+            </div>
         </section>
-        <div class="stack">
-            <section class="box"><div class="goal"><div class="ring" style={{background:'conic-gradient(#bcf584 '+pct+'%, #303841 0)'}}><b>{pct}%</b></div>
-                <div><small>Дневная цель</small><h2>{solved} из {d.goal} задач</h2><small>Разные задачи за день</small></div></div>
-                <Week d={d}/><a href="#stats">Весь прогресс →</a></section>
-            <section class="box callout"><div class="tag">{d.run?'Идёт работа':!d.reports.length?'Рекомендуем':'Самопроверка'}</div>
-            <h2>{d.run?'Вернуться к работе':!d.reports.length?'Проверить свой уровень':'Пробный вариант'}</h2>
-            <p>{d.run?'Таймер продолжает идти.':!d.reports.length?'5 задач за 15 минут. Ошибки помогут выбрать следующие задания.':'Проверьте себя на всех 27 номерах.'}</p>
-            <a href="#tests">{d.run?'Продолжить':'К проверке знаний'} →</a></section>
-        </div></div>
-        <div class="spread sectiontitle"><h2>Интерактивные тренажёры</h2></div>
-        <div class="split">{[['focus','Python','Трассировка цикла'],['notebook','Логика','Таблицы истинности']].map(([id,k,v])=>
-            <a class="box taskline" href={'/lab/'+id+'.html'} target="_blank" rel="noopener"><span class="badge c1">{id==='focus'?'{ }':'∧'}</span><div><strong>{v}</strong><small>{k} · Отдельная практика без зачёта</small></div>↗</a>)}</div>
+        <div class="split under">
+            <section>
+                <h2>{complete?'Дополнительная практика':list.length?'Дальше по плану':'После занятия'}</h2>
+                {complete&&next?<TaskLink t={next} d={d} flow="plan"/>:list.length?list.map(t=>
+                    <TaskLink t={t} d={d} flow="plan" caption={(due.includes(t)?'Повторение':'Практика')+' · '+title(t.topic)}/>):
+                    <a class="taskline" href="#review">Посмотреть расписание повторений →</a>}
+            </section>
+            <section>
+                <h2>Самопроверка</h2>
+                <a class="taskline" href="#tests"><div><strong>{d.reports.length?'Пробный вариант':'Входная диагностика'}</strong>
+                    <small>{d.reports.length?'27 заданий · 235 минут':'5 задач · 15 минут'}</small></div><Icon id="arrow"/></a>
+                <details><summary>Интерактивные тренажёры</summary>
+                    {[['focus','Трассировка цикла'],['notebook','Таблицы истинности']].map(([id,v])=>
+                        <a class="taskline" href={'/lab/'+id+'.html'} target="_blank" rel="noopener"><div>{v}<small>Без зачёта в дневную цель</small></div>↗</a>)}
+                </details>
+            </section>
+        </div>
     </>;
 }
 export function Library({d}:{d:Data}){
@@ -55,7 +74,7 @@ export function Library({d}:{d:Data}){
             <div class="pills">{['Все','Не решены','С файлами','Избранное'].map(x=><button aria-pressed={x===filter} onClick={()=>setFilter(x)}>{x}</button>)}</div></div>
         {!items.length?<p>{filter==='Избранное'?'Нажмите «Сохранить» в задаче, чтобы вернуться к ней здесь.':'По этому запросу задач нет.'}</p>:
         filter!=='Все'||text?<section class="box">{items.map(t=><TaskLink d={d} t={t}/>)}</section>:
-        <div class="catalog">{topics.map(n=>{
+        <div class="catalog bank">{topics.map(n=>{
             const tasks=topicTasks(n),count=tasks.filter(t=>d.solved.includes(t.id)).length;
             return <a class="box" href={'#topic/'+n}><div class="spread"><span class={'badge c'+n%4}>{String(n).padStart(2,'0')}</span>
                 <small>{count}/{tasks.length} решено</small></div><h3>{title(n)}</h3><Bar n={count} total={tasks.length}/></a>;
@@ -63,30 +82,38 @@ export function Library({d}:{d:Data}){
 }
 export function Topic({n,d}:{n:number;d:Data}){
     const [tab,setTab]=useState('Практика');
+    const tasks=topicTasks(n);
+    const next=tasks.find(t=>d.status[t.id]?.error)??tasks.find(t=>!d.solved.includes(t.id));
     return <><div class="heading spread"><h1>№{n} · {title(n)}</h1><a href="#library">Все темы →</a></div>
         <div class="pills">{['Практика','Теория','Разборы'].map(v=><button aria-pressed={tab===v} onClick={()=>setTab(v)}>{v}</button>)}</div>
-        <section class="box">{tab==='Практика'?topicTasks(n).map(t=><TaskLink t={t} d={d}/>):tab==='Теория'?<Theory n={n}/>:<Lessons n={n}/>}</section></>;
+        {tab==='Практика'&&next&&<section class="box spread pick">
+            <div><small>{d.status[next.id]?.error?'Исправьте ошибку':'Следующая задача'}</small><h2>{next.title}</h2></div>
+            <a class="primary" href={'#task/'+next.id+'/topic'}>Решить задачу <Icon id="arrow"/></a>
+        </section>}
+        <section class="box">{tab==='Практика'?tasks.filter(t=>t!==next).map(t=><TaskLink t={t} d={d}/>):tab==='Теория'?<Theory n={n}/>:<Lessons n={n}/>}</section></>;
 }
 export function Review({d}:{d:Data}){
     const now=Date.now();
     const {due}=route(d,now);
     const later=exercises.filter(t=>d.status[t.id]?.due>now).sort((a,b)=>d.status[a.id].due-d.status[b.id].due);
-    return <><h1>Повторение</h1><div class="split"><section class="box"><h2>На очереди · {due.length}</h2>
-        {due.length?<><a class="primary" href={'#task/'+due[0].id}>Начать повторение <Icon id="arrow"/></a>
-        {due.map(t=><TaskLink d={d} t={t}/>)}</>:<><p>Сейчас повторять нечего. Ошибки и пропуски появятся здесь сразу после проверки.</p><a href="#library">Выбрать тему →</a></>}
+    return <><h1>Повторение</h1><div class="split hierarchy"><section class="box"><h2>На очереди · {due.length}</h2>
+        {due.length?<><a class="primary" href={'#task/'+due[0].id+'/review'}>Начать повторение <Icon id="arrow"/></a>
+        {due.map(t=><TaskLink d={d} t={t} flow="review"/>)}</>:<><p>Сейчас повторять нечего. Ошибки и пропуски появятся здесь сразу после проверки.</p><a class="primary" href="#home">К плану дня →</a></>}
         </section><section class="box"><h2>Следующие повторения</h2><p>После верного ответа возвращаем задачу через 1, 3, 7, 14 и 30 дней. Если ошиблись, интервал начинается заново.</p>
         {later.map(t=><TaskLink t={t} d={d} caption={date(d.status[t.id].due)+' · '+title(t.topic)}/>)}</section></div></>;
 }
 export function Stats({d}:{d:Data}){
     const hits=d.log.filter(a=>a.ok).length;
-    return <><h1>Мой прогресс</h1><div class="catalog">
+    return <><h1>Мой прогресс</h1>
+        <section class="box metrics"><div><h2>Задачи за 7 дней</h2><Week d={d}/></div>
+        <div>
         {[['Решено в банке',d.solved.length+' / '+exercises.length],['Точность',d.log.length?Math.round(100*hits/d.log.length)+'%':'—'],['Дней занятий',new Set(d.log.map(a=>day(a.at))).size]].map(([label,v])=>
-            <section class="box"><small>{label}</small><h2>{v}</h2></section>)}</div>
-        <p>Точность учитывает все проверенные ответы и пропуски в работах на этом устройстве. В банке каждая решённая задача считается один раз.</p>
-        <div class="split"><section class="box"><h2>Последние 7 дней</h2><Week d={d}/>
-            <h3>Темы с ошибками</h3>{route(d,Date.now()).due.filter(t=>d.status[t.id].error).map(t=><TaskLink d={d} t={t}/>)}
+            <div class="spread kw-value"><small>{label}</small><b>{v}</b></div>)}
+        <a class="primary" href={route(d,Date.now()).due.length?'#review':'#home'}>{route(d,Date.now()).due.length?'К повторению':'К плану дня'} <Icon id="arrow"/></a></div></section>
+        <details><summary>Как считаются показатели</summary><p>Точность учитывает все проверенные ответы и пропуски в работах на этом устройстве. В банке каждая решённая задача считается один раз.</p></details>
+        <div class="split under"><section><h2>Задачи с ошибками</h2>{route(d,Date.now()).due.filter(t=>d.status[t.id].error).map(t=><TaskLink d={d} t={t}/>)}
             {!Object.values(d.status).some(s=>s.error)&&<p>Нет неразобранных ошибок.</p>}</section>
-        <section class="box"><h2>Последние попытки</h2>{d.log.length?d.log.slice(-10).reverse().map(a=>{
+        <section><h2>Последние попытки</h2>{d.log.length?d.log.slice(-10).reverse().map(a=>{
             const t=byId.get(a.id);return t&&<a class="taskline" href={'#task/'+a.id}><div>{t.title}<small>{date(a.at)} · №{t.topic}</small></div><span class={a.ok?'green':'amber'}>{a.ok?'Верно':'Ошибка'}</span></a>;
         }):<p>Решите первую задачу, чтобы увидеть статистику.</p>}</section></div></>;
 }
