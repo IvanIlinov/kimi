@@ -18,44 +18,69 @@ form{margin:22px 0 16px}.response:not(:empty),.hint:not(:empty){padding:15px 18p
 dialog{background:var(--card);color:var(--ink);width:min(94vw,640px);padding:clamp(18px,4vw,36px);border:1px solid var(--line);border-radius:var(--cardR);max-height:92dvh}dialog::backdrop{background:#12112788;backdrop-filter:blur(4px)}dialog .spread{margin-bottom:20px}
 @media(max-width:680px){.tabs a{padding:7px 9px;font-size:12px}.brand{font-size:23px}.brand svg{width:28px}.row,.spread{gap:9px}.btn,.soft{padding:12px 15px}form.row{flex-wrap:wrap}form input{flex-basis:125px}.tools{gap:14px}.dots{gap:5px}.dots button{width:36px;height:36px}.label{font-size:11px}}
 
-:root{--bg:#f6f6fb;--card:white;--ink:#221f3c;--muted:#706e86;--accent:#6042ce;--soft:#eee9ff;--on:white;--line:#e7e5ef;--warn:#a33920;--r:13px;--cardR:24px}
-header,main{max-width:1180px;width:92%;margin:auto}header{height:88px}header>small{font-weight:550}
-main{padding:24px 0 60px}.welcome{margin:8px 0 30px}.welcome h1{font-size:clamp(34px,4vw,48px)}
-.hero{background:#e5dfff;position:relative;overflow:hidden;border-radius:28px;padding:38px 4%;isolation:isolate}
-.hero h2{font-size:clamp(28px,3vw,40px);margin:14px 0 12px}.hero p{max-width:48%;color:#514c70}
-.art{position:absolute;height:100%;right:0;top:0;z-index:-2;mask-image:linear-gradient(90deg,transparent,#000 38%)}.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#e5dfff 0%,#e5dfff 48%,transparent 73%);z-index:-1}
-.hero .btn{margin-top:24px;min-width:190px}
-.layout{display:grid;grid-template-columns:1.75fr 1fr;gap:22px;margin-top:22px}
-.card h2{font-size:24px}.lesson{width:100%;padding:17px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px}
-.lesson:last-child{border:0;padding-bottom:0}.lesson b{display:block;font-weight:600}.lesson em{background:var(--soft);color:var(--accent);border-radius:16px;width:48px;height:48px;display:grid;place-items:center;font-size:19px;font-style:normal;font-weight:650;flex:none}
-.lesson:nth-child(2) em{background:#daf6ed;color:#15765a}.lesson:nth-child(3) em{background:#ffead8;color:#a55026}.lesson .icon{margin-left:auto}
-.ring{display:grid;place-items:center;width:127px;aspect-ratio:1;border-radius:100%;background:conic-gradient(var(--accent) var(--pct),var(--soft) 0)}
-.ring strong{display:grid;place-items:center;background:white;border-radius:50%;width:105px;height:105px;font-size:26px;letter-spacing:-1px}
-.result{display:flex;gap:24px;align-items:center;margin:26px 0}.result b{font-size:24px}.result small{display:block}#question{font-size:19px;margin:20px 0}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.art{right:-100px}.hero:after{background:linear-gradient(90deg,#e5dfff 40%,transparent 80%)}}
-@media(max-width:660px){header>small,.welcome .muted{display:none}header{height:66px}main{padding-top:8px}.welcome{margin-bottom:20px}.hero{padding:24px 20px 140px}.hero p{max-width:100%}.art{height:190px;top:auto;bottom:0;right:0}.hero:after{background:linear-gradient(#e5dfff 48%,transparent 80%),linear-gradient(90deg,#e5dfff,transparent 42%)}.lesson{gap:10px;font-size:14px}.lesson em{width:40px;height:40px}.lesson small{font-size:12px}.hero .btn{margin-top:16px}}
-</style><body><header class="spread"><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11"/><path d="M11 9v18m14-18-11 9 11 9" fill="none" stroke="var(--on)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Kimi</div><nav class="tabs" aria-label="Версии интерфейса"><a href="today.html" aria-current="page">План</a><a href="focus.html">Фокус</a><a href="notebook.html">Тетрадь</a></nav><small>ЕГЭ · Информатика</small></header>
-<main><div class="label" id="date"></div><div class="spread welcome"><h1>План на сегодня</h1><span class="muted">3 коротких занятия · 25 минут</span></div>
-<section class="hero"><svg class="art" viewBox="0 0 530 300" aria-hidden="true">
-<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b5acff"/><stop offset="1" stop-color="#ffe2ce"/></linearGradient><linearGradient id="hill" x2=".6" y2="1"><stop stop-color="#8c7cdb"/><stop offset="1" stop-color="#443795"/></linearGradient>
-<g id="tree"><path d="M0 0L-10 26H-6L-14 46H14L6 26H10Z" fill="#393079"/><path d="M0 0V46H14L6 26H10Z" fill="#241f61"/></g></defs>
-<path fill="url(#sky)" d="M0 0H530V300H0z"/><circle cx="336" cy="112" r="68" fill="#fff2cb"/>
-<path fill="#fff" opacity=".65" d="M87 75q6-17 30-13 22-38 49-3 27-9 36 16zM383 105q12-19 30-13 20-34 51-5 25-2 30 18z"/>
-<path fill="#aca0ea" d="M0 214 157 105 232 173 314 130 412 201 480 125 530 158V300H0Z"/>
-<path fill="#7864c2" d="M0 184 121 130 190 185 265 161 361 226 475 144 530 160V300H0Z"/>
-<path fill="url(#hill)" d="M0 245Q140 225 226 185T420 191L530 225V300H0Z"/>
-<path fill="#e8d7ff" d="M337 163Q220 192 329 209T370 300H241Q417 236 319 220T337 163"/>
-<path d="M338 164v-55" stroke="#483878" stroke-width="4"/><path d="M340 108q20-11 38 1l-5 10 5 10q-16-9-38 0" fill="#ff654f"/>
-<path fill="#403688" d="M0 231Q127 215 276 300H0ZM530 182Q433 200 379 300H530Z"/>
-<use href="#tree" x="416" y="188"/><use href="#tree" x="201" y="213"/><use href="#tree" transform="translate(462 117) scale(2.4)"/><use href="#tree" transform="translate(505 152) scale(2)"/><use href="#tree" transform="translate(149 164) scale(2)"/>
-<path d="M258 47q7-4 14 4 5-9 12-8m12 18q6-5 11 1 4-6 10-6" fill="none" stroke="#5d4ba2" stroke-width="2.5" stroke-linecap="round"/>
-</svg><div class="label" id="stage"></div><h2 id="title"></h2><p id="subtitle"></p>
-<button class="btn" id="start"><span></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></section>
-<div class="layout"><section class="card"><div class="spread"><h2>Маршрут дня</h2><small id="blocks"></small></div><div id="list"></div></section>
-<section class="card"><h2>Мой прогресс</h2><div class="result"><div class="ring"><strong id="percent"></strong></div><div><b><span data-count></span> из 6</b><small>задач решено</small></div></div><p class="muted" id="tip"></p></section></div></main>
-<dialog><div class="spread"><b id="name"></b><button aria-label="Закрыть" onclick="this.closest('dialog').close()"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div class="dots"></div><p id="question"></p><form class="row"><input aria-label="Ответ" placeholder="Ваш ответ" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"><button class="btn">Проверить <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button></form>
+:root{--bg:#101317;--card:#1a1e24;--line:#313740;--ink:#f3f5f7;--muted:#a1acb9;--accent:#bcf584;--on:#16250e;--soft:#273427;--warn:#ffc287;--r:9px;--cardR:16px}
+header{border-bottom:1px solid var(--line);padding:16px 4vw}main{width:min(92%,1380px);margin:38px auto}
+#timer{font:16px monospace;letter-spacing:1px}.timer{border:1px solid var(--line);border-radius:24px;padding:8px 16px}
+.title{margin:12px 0 28px}.title h1{font-size:clamp(30px,3vw,42px)}
+.workspace{display:grid;grid-template-columns:1.12fr 1fr;gap:22px}
+.editor{background:#15191e;overflow:hidden;padding:0;display:flex;flex-direction:column}
+.file{font:14px monospace;padding:17px 24px;border-bottom:1px solid var(--line);color:#bfced9}.file strong{font-family:Golos;color:#abd6ff}
+pre{margin:0;padding:24px 0;font:clamp(16px,1.45vw,22px)/2.05 monospace;overflow:auto;flex:1}
+pre div{padding:0 12px;border-left:3px solid transparent}pre span{display:inline-block;width:36px;color:#77818e;user-select:none;text-align:center;margin-right:12px}pre b{color:#d2a4ff}pre em{color:#fbc284;font-style:normal}pre i{color:#85d4ff;font-style:normal}.active{background:#273427;border-color:var(--accent)}
+.trace{background:var(--card);border-top:1px solid var(--line);padding:20px 24px}.trace output{display:block;font:16px/1.6 monospace;min-height:52px;color:var(--accent);margin-top:8px}
+#question{font-size:21px;line-height:1.45;letter-spacing:-.02em;margin:24px 0}.card .muted{line-height:1.65}
+aside{margin-top:22px}summary{cursor:pointer;color:var(--muted);font-size:15px}textarea{margin-top:15px}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.title{flex-wrap:wrap;gap:16px}main{margin:22px auto}.timer .icon{display:none}.timer{padding:7px}pre{padding:12px 0;line-height:1.8}.trace{padding:14px 18px}.trace output{min-height:32px}}
+@media(max-width:550px){header{flex-wrap:wrap}header nav{order:3;flex-basis:100%}.timer .icon{display:block}.editor .btn{font-size:14px;padding:9px 12px}pre span{width:20px}}
+
+.panel{border-radius:var(--cardR);border:1px solid var(--line);background:#15191e;min-width:0;overflow:hidden}
+.panelhead,.panelbody{padding:20px clamp(18px,2.1vw,32px)}
+.panelhead{border-bottom:1px solid var(--line);font-size:16px}
+.numeric{font:14px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#a6cfff}
+.foot{background:var(--card);border-top:1px solid var(--line);padding:22px clamp(18px,2.1vw,32px)}
+.dots .chosen{color:var(--accent);background:var(--soft)}
+.dots button:hover,.tabs a:hover{background:#293139}
+#feedback{font-size:14px;color:var(--accent);margin-top:10px}
+#feedback:empty{display:none}
+.violet{color:#d2a4ff}.blue{color:#85d4ff}.lime{color:var(--accent)}
+.side{display:flex;flex-direction:column}.side .foot{margin-top:auto}
+@media(max-width:550px){.dots button{width:37px;height:37px}.title{margin-bottom:20px}.card{padding:18px}.workspace{gap:16px}.tabs{justify-content:center}.timer{font-size:13px}.timer #timer{font-size:14px}.timer .icon{display:none}#question{font-size:19px;margin:18px 0}}
+
+.lesson{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:16px;padding:17px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px}
+.lesson[aria-pressed=true]{background:#222e24;border-color:#94c66d}
+.lesson[aria-pressed=true] small,.lesson[aria-pressed=true] .numeric{color:var(--accent)}
+.lesson:hover{background:#283039}.lesson strong{font-size:17px;display:block;margin-top:3px;letter-spacing:-.02em}
+.symbol{font:600 23px monospace;background:#343047;color:#d2a4ff;border-radius:12px;text-align:center;line-height:52px}
+.lesson:nth-child(2) .symbol{color:#85d4ff;background:#213442}
+.lesson:nth-child(3) .symbol{color:#fbc284;background:#403126;font-size:17px}
+.lesson[aria-pressed=true] .symbol{color:var(--accent);background:#364d2e}
+#list{display:grid;gap:14px}.foot .progress{margin-top:15px}
+#title{margin:12px 0;font-size:clamp(24px,2.3vw,34px)}
+#question{border-top:1px solid var(--line);padding-top:22px;font-size:19px}
+#exercise{scroll-margin:12px}
+@media(max-width:550px){.lesson{grid-template-columns:34px 1fr auto;gap:9px;padding:11px}.lesson strong{font-size:14px}.lesson small{font-size:12px}.symbol{font-size:16px;line-height:34px;border-radius:8px}.lesson:nth-child(3) .symbol{font-size:12px}#list{padding:12px;gap:8px}.foot,.panelhead{padding:15px}.panelhead .numeric{font-size:12px}}
+</style><body><header class="spread"><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11"/><path d="M11 9v18m14-18-11 9 11 9" fill="none" stroke="var(--on)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Kimi</div><nav class="tabs" aria-label="Разделы"><a href="today.html" aria-current="page">План</a><a href="focus.html">Фокус</a><a href="notebook.html">Тетрадь</a></nav><button class="timer row" id="clock" aria-label="Запустить или остановить таймер"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"/></svg><span id="timer">25:00</span><span id="clockLabel">Старт</span></button></header>
+<main><div class="label">Информатика  /  <span id="date"></span></div><div class="spread title"><h1>План на сегодня</h1><div class="dots"></div></div><div class="workspace">
+<section class="panel side">
+<div class="panelhead spread"><b>Маршрут дня</b><span class="numeric">3 темы · 25 мин</span></div>
+<div class="panelbody" id="list"></div>
+<div class="foot"><div class="spread"><b id="tip"></b><span id="percent" class="lime"></span></div><div class="progress"><i></i></div></div>
+</section>
+<section class="card" id="exercise">
+<div class="spread"><span class="label" id="stage"></span><small>Задача <span data-n></span> из 6</small></div>
+<h2 id="title"></h2><p id="subtitle" class="muted"></p><p id="question"></p>
+<form class="row"><input aria-label="Ответ" placeholder="Ваш ответ" inputmode="numeric" required pattern="[0-9]+" autocomplete="off"><button class="btn">Проверить <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button></form>
 <div class="spread"><button class="link row" id="help"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 21h6M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9z"/></svg>Подсказка</button><button class="link" id="explain">Показать решение</button></div>
-<div class="hint"></div><div class="response" role="status"></div><button hidden class="btn" style="margin-top:18px;width:100%" id="next"></button></dialog><script>const version=0;
+<div class="hint"></div><div class="response" role="status"></div><button hidden class="btn" style="margin-top:18px;width:100%" id="next"></button><aside><details><summary>Черновик</summary><textarea placeholder="Запишите промежуточные значения…" aria-label="Черновик"></textarea></details></aside></section></div></main><script>let left=1500,end=0;
+function tick(){
+ if(end)left=Math.max(0,Math.ceil((end-Date.now())/1000));
+ if(!left)end=0;
+ document.querySelector('#timer').textContent=[Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':');
+ document.querySelector('#clockLabel').textContent=end?'Пауза':left===0?'Заново':left===1500?'Старт':'Продолжить';
+}
+document.querySelector('#clock').onclick=()=>{tick();if(!left)left=1500;end=end?0:Date.now()+left*1000;tick()};setInterval(tick,500);
+
+const version=0;
 const topics=[
  ['02','Логические выражения','Разминка','5','Начните с двух коротких задач на логическое И и ИЛИ.'],
  ['11','Объём информации','Практика','12','Посчитайте, сколько бит и байт потребуется для хранения кодов.'],
@@ -69,26 +94,28 @@ const questions=[
 ['Переведите двоичное число 101101₂ в десятичную систему.',45,'Сложите степени двойки в позициях единиц. Справа нулевой разряд.','32 + 8 + 4 + 1 = 45.'],
 ['Найдите сумму 11001₂ и 1011₂. Ответ запишите в десятичной системе.',36,'Переведите каждое слагаемое отдельно.','25 + 11 = 36.']];
 document.querySelector('#date').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
-function launch(n){load(n);$('dialog').showModal();$('form input').focus()}
-function plan(){
- let next=questions.findIndex((q,n)=>!done.has(n)),end=next===-1;
- const k=end?0:Math.floor(next/2),t=topics[k];
- $('#stage').textContent=end?'Все занятия завершены':'Занятие '+(k+1)+' из 3  /  №'+t[0];
- $('#title').textContent=end?'План выполнен!':t[1];
- $('#subtitle').textContent=end?'Все шесть задач решены. Можно отдохнуть или повторить материал.':t[4];
- $('#start span').textContent=end?'Повторить':done.size?'Продолжить':'Начать занятие';
- $('#start').onclick=()=>launch(end?0:next);
- $('#name').textContent='№'+topics[Math.floor(i/2)][0]+' · '+topics[Math.floor(i/2)][1];
- const pct=Math.round(done.size/6*100)+'%';$('.ring').style.setProperty('--pct',pct);$('#percent').textContent=pct;
- $('#tip').textContent=end?'Отличная работа! Все три темы пройдены.':'Каждая решённая задача приближает к цели. Можно выбрать любую тему и вернуться позже.';
- let count=0;$('#list').replaceChildren(...topics.map(([id,name,kind,time],j)=>{
- const n=2*j,c=Number(done.has(n))+Number(done.has(n+1));if(c===2)count++;
- const b=document.createElement('button');b.className='lesson';
- b.innerHTML='<em>'+(c===2?'✓':id)+'</em><div><b>'+name+'</b><small>'+kind+' · '+time+' мин · '+c+'/2</small></div>→';
- b.onclick=()=>launch(done.has(n)&&!done.has(n+1)?n+1:n);return b
- }));$('#blocks').textContent=count+' из 3';
-}
 
+function plan(){
+ const current=Math.floor(i/2);
+ const [id,name,kind,time,description]=topics[current];
+ $('#title').textContent=name;
+ $('#stage').textContent=kind+'  /  №'+id;
+ $('#subtitle').textContent=description;
+ $('#percent').textContent=Math.round(done.size/6*100)+'%';
+ $('#tip').textContent=done.size===6?'План выполнен. Можно повторить любую тему.':'Решено '+done.size+' из 6 задач';
+ $('#list').replaceChildren(...topics.map(([id,name,kind,time],j)=>{
+   const n=j*2,c=Number(done.has(n))+Number(done.has(n+1));
+   const b=document.createElement('button');
+   b.className='lesson';
+   b.setAttribute('aria-pressed',String(j===current));
+   b.innerHTML='<span class="symbol">'+['∧','01','2→10'][j]+'</span><span><small>'+kind+' · '+time+' мин</small><strong>'+name+'</strong></span><span class="numeric">'+(c===2?'✓':c+'/2')+'</span>';
+   b.onclick=()=>{
+     load(done.has(n)&&!done.has(n+1)?n+1:n);
+     if(matchMedia('(max-width:850px)').matches)$('#exercise').scrollIntoView({block:'start'});
+   };
+   return b;
+ }));
+}
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const key='kimi.lab.'+version;
 let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
@@ -104,13 +131,13 @@ function progress(){
  b.setAttribute('aria-label','Задача '+(n+1)+(done.has(n)?', решена':''));
  b.className=(i===n?'chosen ':'')+(done.has(n)?'done':'');b.onclick=()=>load(n);return b;
  }))});
- if(version===0)plan();
+ plan();
 }
 function load(n){
  i=n;const q=questions[i];
  $('#question').textContent=q[0];$('form input').value='';$('.hint').textContent='';$('.response').textContent='';$('#next').hidden=true;
  all('[data-n]').forEach(x=>x.textContent=i+1);
- if(version===1)program();if(version===2)logic();progress();
+ progress();
 }
 function hint(k){
  const h=$('.hint');if(h.dataset.k===String(k)&&h.textContent){h.textContent='';return}
@@ -123,10 +150,10 @@ $('form').onsubmit=e=>{
  const r=$('.response');r.className='response '+(success?'good':'bad');
  if(success){done.add(i);save();progress()}
  r.textContent=success?(done.size===questions.length?'Верно! Все задачи решены.':'Верно! '+questions[i][3]):'Пока не сходится. '+questions[i][2];
- $('#next').hidden=!success;$('#next').textContent=done.size===questions.length?(version===0?'К плану дня':'Повторить с начала'):'Следующая задача →';
+ $('#next').hidden=!success;$('#next').textContent=done.size===questions.length?'Повторить с начала':'Следующая задача →';
 };
 $('#next').onclick=()=>{
- if(done.size===questions.length&&version===0){$('dialog').close();return}
+
  let n=1;while(n<questions.length&&done.has((i+n)%questions.length))n++;
  load(done.size===questions.length?0:(i+n)%questions.length);
  $('form input').focus();
